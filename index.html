@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hqHaEvYxN5BgfkziV/4cmF44WSiMSeXdqscrqAE7zOE='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c9SlKpLKNYhRwNugxn0gk8e2cDMNsOUtbNeFqN2kzW8='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23115bae'/%3E%3Cpath fill='white' d='M5 8h22v16H5z'/%3E%3Cpath fill='none' stroke='%23115bae' stroke-width='2' d='m5 9 11 8 11-8'/%3E%3C/svg%3E"><title>포텐함 · 업무 자동화와 AI 소식</title>
 <style>*{box-sizing:border-box}
 :root{--blue:#115bae;--deep:#134c91;--ink:#1c2c40;--muted:#617187;--line:#dfe5ec;--rail:#f2f6fb;--pick:#e7f1ff;--green:#087665;--pane:212px;--mid:clamp(344px,28vw,415px);font:14px/1.55 'Segoe UI Variable','Segoe UI','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:white;letter-spacing:-.15px}
@@ -135,6 +135,7 @@ button.bare{width:33px;height:33px;flex:none}
 .thread .bar{font-size:13px;font-weight:650;color:#213b58;margin:0 0 6px}
 .thread p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.75}
 .thread small{color:var(--muted);font-weight:450}
+.sameItem{text-align:left;white-space:normal;height:auto;padding:0;line-height:1.5}
 
 
 
@@ -369,8 +370,129 @@ function dealKey(x){
  if(['판매처 미표기','원문 확인'].includes(x.alias)&&money(x.price)!==null)return 'product:'+raw+'|'+money(x.price)+'|unknown';
  return 'product:'+raw+'|'+(money(x.price)??normalize(x.price))+'|'+normalize(x.alias);
 }
+// 같은 소식 묶기: 여러 게시판에 올라온 같은 핫딜과 같은 지식 글을 한 장으로 보여 준다.
+// 제목, 가격, 판매처, 숫자(용량·수량·모델)를 함께 비교한다. 숫자나 맛이 다르면 다른 상품으로 본다.
+const sameShops=[['쿠팡플레이',/쿠팡\s*플레이/],['쿠팡',/쿠팡|로켓(?:프레시|배송|와우)/],['네이버페이',/네이버\s*페이|네이버\s*라이브\s*예고/],['네이버',/네이버|스마트스토어/],['지마켓',/지마켓|g\s*마켓|gmarket/],['옥션',/옥션/],['11번가',/11\s*번가/],['롯데온',/롯데\s*on|롯데온/],['알리',/알리(?:익스프레스)?(?![가-힣])|aliexpress/],['토스',/토스(?:쇼핑)?(?![가-힣])/],['카카오',/카카오/],['에픽',/에픽(?:\s*게임(?:즈|스)?)?(?:\s*스토어)?|epic\s*games?/],['스팀',/스팀(?:게임)?(?![가-힣])|\bsteam\b/],['스토브',/스토브/],['gog',/\bgog\b/],['무신사',/무신사/],['오늘의집',/오늘의\s*집/]];
+const sameBlind=/^(?:판매처 미표기|원문 확인|기타|linkprice|)$/;
+const sameSquash=s=>String(s||'').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
+const samePriceText=/(?:[₩￦]\s*)?\d[\d,]*(?:\.\d+)?\s*만?\s*원(?:대|부터)?|[₩￦$]\s*[\d,.]+|\d+(?:\.\d+)?만(?=\s*(?:원|~|대|$))/g;
+const sameNoise=/(?<!이상\s*)무료\s*(?:게임|배포|공개|증정|나눔)?|영구\s*소장|평생\s*소장|drm-?free|배포|선착순|(?:최대\s*)?\d+\s*%\s*(?:할인|특가|세일|off)?|\d+\s*퍼센트\s*(?:할인)?|할인|특가|핫딜|역대\s*(?:최저가?|가|급)|최저가|신제품|재입고|행사|이벤트|일시|본편|영화|dlc|국내\s*계정.*$|이제\s*한국.*$|새해|외\s*\d+\s*종|총\s*\d+\s*(?:개|팩|캔|병|봉|kg|g)|\b20\d\d\s*[.년]\s*\d{1,2}\s*[.월]\s*\d{1,2}\s*일?|~?\s*\d{1,2}\/\d{1,2}(?:\s*~\s*(?:\d{1,2}\/)?\d{1,2})?/g;
+const sameAlias=[[/페이데이/g,'payday'],[/어나더\s*크랩스?\s*트레저/g,'anothercrabstreasure'],[/로지텍/g,'logitech'],[/에스\s*앤\s*비|s\s*&\s*b/g,'에스앤비'],[/배민/g,'배달의민족'],[/메가\s*mgc\s*커피/g,'메가커피'],[/삼성전자/g,'삼성'],[/lg전자/g,'lg'],[/펩시콜라/g,'펩시'],[/제로슈거/g,'제로']];
+function sameShop(x){
+ const a=String(x.alias||'').toLowerCase().trim(),find=s=>sameShops.find(([,re])=>re.test(s))?.[0];
+ const known=find(a);if(known)return known;
+ if(!sameBlind.test(x.alias||''))return sameSquash(a);
+ // 판매처가 비어 있으면 제목의 괄호와 머리말에서 찾는다.
+ return find((String(x.title).toLowerCase().match(/\[[^\]]*\]|\([^)]*\)|^[^)\s]{2,8}\)|쿠팡\s*플레이/g)||[]).join(' '))||''
+}
+function samePrice(x){
+ const s=String(x.price||'').replace(/\s/g,'');
+ if(/^0원?$|무료/.test(s))return 0;
+ if(!/[$€¥£]|\d\.\d/.test(s)){const m=s.match(/\d[\d,]*/);if(m)return +m[0].replaceAll(',','')}
+ if(/(?<!이상\s*)무료(?!\s*배송)/.test(String(x.title).replace(/\/\s*무료[^)]*\)?/g,'')))return 0;
+ return null
+}
+function sameSound(s){
+ const first=['g','g','n','d','d','l','m','b','b','s','s','','j','j','c','k','t','p','h'],last=['','g','g','s','n','n','n','t','l','g','m','b','s','t','p','l','m','b','s','t','t','n','t','t','k','t','p',''];
+ let out='';
+ for(const c of s){const n=c.charCodeAt(0)-0xac00;out+=n>=0&&n<11172?first[Math.floor(n/588)]+last[n%28]:c}
+ return out.replace(/ph|f/g,'p').replace(/sh|th|z/g,'s').replace(/ck|c|q/g,'k').replace(/x/g,'ks').replace(/r/g,'l').replace(/v/g,'b').replace(/[aeiouyw]/g,'').replace(/([a-z])\1+/g,'$1')
+}
+function samePairs(s){const m=new Set();for(let i=0;i<s.length-1;i++)m.add(s.slice(i,i+2));return m}
+function sameShare(a,b){if(!a.size||!b.size)return 0;const [s,l]=a.size<b.size?[a,b]:[b,a];let n=0;for(const t of s)if(l.has(t))n++;return n/s.size}
+function sameFacts(x){
+ let t=' '+String(x.title||'').toLowerCase().replace(/…|\.\.\.$/g,' ')+' ';
+ for(const [re,v]of sameAlias)t=t.replace(re,v);
+ t=t.replace(/\/\s*무료[^)]*(?=\)|$)/g,' ').replace(samePriceText,' ');
+ const clean=s=>{let c=s.replace(/^\s*(?:\[[^\]]{1,28}\]\s*)+/,' ').replace(/^\s*[가-힣a-z0-9]{2,8}\)/,' ').replace(sameNoise,' ');for(const [n,re]of sameShops)if(n!=='토스')c=c.replace(new RegExp(re.source,'g'),' ');return c.replace(/^\s*[가-힣]{2,5}몰\s/,' ')};
+ const whole=sameSquash(clean(t)),core=sameSquash(clean(t.replace(/\([^()]*\)/g,' ').replace(/\([^)]*$/,' ')));
+ const nums=new Set((clean(t).replace(/\b(?:4k|8k|5g|4g|usb\s*\d?)\b/g,' ').match(/\d+(?:\.\d+)?/g)||[]).map(Number).map(String));
+ return {x,shop:sameShop(x),price:samePrice(x),raw:sameSquash(t),core:core||whole||sameSquash(t),whole:whole||core,pairs:samePairs(core||whole),wide:samePairs(whole||core),nums,
+  tastes:new Set(t.match(/[가-힣]{1,8}맛(?![가-힣])/g)||[]),
+  models:new Set((t.match(/[a-z]{1,6}-?\d[a-z0-9-]{3,}|\d{2,}[a-z]{1,3}\d{2,}[a-z]*/g)||[]).filter(s=>s.length>=6))}
+}
+function sameRun(a,b){let best=0;for(let i=0;i<a.length;i++)for(let n=best+1;i+n<=a.length&&b.includes(a.slice(i,i+n));n++)best=n;return best}
+const sameSubset=(a,b)=>{const [s,l]=a.size<b.size?[a,b]:[b,a];return [...s].every(v=>l.has(v))};
+// 함께 둘 수 없는 사이인지: 판매처, 가격, 맛
+function sameClash(a,b){
+ if(a.shop&&b.shop&&a.shop!==b.shop&&!(a.price===b.price&&a.price!==null&&a.core===b.core))return true;
+ if(a.price!==null&&b.price!==null&&a.price!==b.price&&(!a.price||!b.price||Math.abs(a.price-b.price)/Math.max(a.price,b.price)>.1))return true;
+ // 맛만 다르고 판매처와 가격이 같으면 한 장으로 둔다.
+ if(!(a.shop&&a.shop===b.shop&&a.price&&a.price===b.price)&&a.tastes.size&&b.tastes.size&&![...a.tastes].some(v=>[...b.tastes].some(w=>v.endsWith(w)||w.endsWith(v))))return true;
+ return false
+}
+function sameDeal(a,b){
+ if(sameClash(a,b))return false;
+ if(a.raw===b.raw||a.core===b.core&&a.core.length>=2&&sameSubset(a.nums,b.nums))return true;
+ const free=!a.price&&!b.price;
+ if(free&&/게임|sw|s\/w|상품정보|기타/i.test((a.x.category||'')+(b.x.category||''))&&/[가-힣]/.test(a.core)!==/[가-힣]/.test(b.core)){
+  const p=sameSound(a.core),q=sameSound(b.core);if(p.length>=3&&p===q)return true
+ }
+ if(!sameSubset(a.nums,b.nums))return [...a.models].some(m=>b.models.has(m));
+ if([...a.models].some(m=>b.models.has(m)))return true;
+ // 앱 출석·경품 이벤트는 제목이 제각각이라 판매처와 긴 공통 문구로 본다.
+ if(free&&a.shop&&a.shop===b.shop&&['토스','카카오','네이버페이'].includes(a.shop)&&sameRun(a.core,b.core)>=4)return true;
+ if(free&&a.shop&&a.shop===b.shop&&Math.min(a.core.length,b.core.length)>=4&&(a.core.includes(b.core)||b.core.includes(a.core)))return true;
+ const short=Math.min(a.core.length,b.core.length),share=Math.max(sameShare(a.pairs,b.pairs),Math.min(a.core.length,b.core.length)>=5?sameShare(a.wide,b.wide):0);
+ if(a.price&&a.price===b.price){
+  if(share>=.6)return true;
+  // 끝자리까지 똑같은 가격은 그 자체로 강한 증거다.
+  return a.price>=3000&&a.price%1000!==0&&a.price%1000!==900&&!!a.shop&&a.shop===b.shop&&share>=.34&&[...a.nums].some(v=>b.nums.has(v))
+ }
+ if(short<5)return false;
+ return share>=(free?.8:.86)
+}
+function groupDeals(rows){
+ const facts=rows.map(sameFacts).sort((a,b)=>Number(b.price!==null)+Number(!!b.shop)-Number(a.price!==null)-Number(!!a.shop)||b.raw.length-a.raw.length||(a.x.k<b.x.k?-1:1));
+ let groups=facts.map(f=>[f]),moved=true;
+ while(moved){
+  moved=false;
+  for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){
+   if(!groups[i].some(a=>groups[j].some(b=>sameDeal(a,b)))||groups[i].some(a=>groups[j].some(b=>sameClash(a,b))))continue;
+   groups[i].push(...groups[j]);groups.splice(j--,1);moved=true
+  }
+ }
+ return groups.map(g=>g.map(f=>f.x))
+}
+// 지식 글
+const sameStop=new Set('that this with from your have what when they them then than about into just been were will would could should there their here like more most some only over also very much make made does dont cant using used user users open source free tool tools model models local agent agents code coding claude codex openai chatgpt gemini anthropic github built build alternative workflow workflows automation automations windows macos linux desktop http https after which while where every still really today year years work working people'.split(' '));
+function sameWords(x){
+ const s=[x.original||x.title,x.kind==='gh'?x.description:String(x.description||'').slice(0,220)].join(' ').toLowerCase();
+ return new Set((s.match(/[a-z][a-z0-9.+-]{3,}|[가-힣]{2,}/g)||[]).map(w=>w.replace(/[.+-]+$/,'').replace(/(?:ing|ed|s)$/,'')).filter(w=>w.length>=3&&!sameStop.has(w)))
+}
+// "○○의 오픈소스 대안"처럼 같은 것을 따라 만든 저장소 이름표
+function cloneOf(x){
+ if(x.kind!=='gh')return '';
+ const s=String(x.description||''),brand='(?:OpenAI|Anthropic|Google|Microsoft)';
+ const m=s.match(new RegExp('\\balternative to (?:the )?(?:'+brand+"(?:'s)? )?([A-Z][\\w-]{3,})"))||s.match(new RegExp('\\b'+brand+' ([A-Z][\\w-]{3,})(?:[^.]{0,24})? alternative','i'))||s.match(new RegExp('\\b([A-Z][\\w-]{3,}) alternative\\b'))||s.match(new RegExp('\\bopen[- ]source (?:'+brand+' )?([A-Z][\\w-]{3,})'))||s.match(new RegExp('开源版\\s*(?:'+brand+'\\s*)?([A-Z][\\w-]{3,})','i'));
+ return m?m[1].toLowerCase():''
+}
+function groupPosts(rows,isRead=()=>false){
+ const groups=[],used=new Set(),put=(g,order)=>{g=g.filter(x=>!used.has(x.k));if(g.length<2)return;g.sort(order);g.forEach(x=>used.add(x.k));groups.push(g)};
+ const heat=x=>x.kind==='gh'?(x.stars||0):(x.score||0)+(x.comments||0)*2,time=x=>Date.parse(x.created)||x.first||0;
+ // 중국 개발자 글의 한도 리셋 이야기: 이어지는 날짜끼리 한 장. 새 리셋 소식을 놓치지 않게 가장 최근 반나절 글을 앞에 둔다.
+ const cn=rows.filter(x=>x.kind==='cn'&&!x.cnRepo&&x.topics?.includes('limits')&&/重置|额度|限额/.test(x.original)).sort((a,b)=>time(b)-time(a));
+ for(let i=0;i<cn.length;){let j=i+1;while(j<cn.length&&time(cn[j-1])-time(cn[j])<=36*3600000)j++;const g=cn.slice(i,j),edge=time(g[0])-12*3600000;put(g,(a,b)=>Number(time(b)>edge)-Number(time(a)>edge)||heat(b)-heat(a));if(groups.at(-1)?.[0]&&g.includes(groups.at(-1)[0]))groups.at(-1).live=true;i=j}
+ // 같은 제품을 따라 만든 저장소
+ const clones=new Map();for(const x of rows){const c=cloneOf(x);if(c)clones.set(c,[...(clones.get(c)||[]),x])}
+ for(const [c,g]of clones)if(g.length>1){for(const x of rows)if(x.kind==='gh'&&!g.includes(x)&&new RegExp('\\b'+c.replace(/[^\w]/g,'\\$&')+'\\b','i').test(x.description||''))g.push(x);put(g,(a,b)=>heat(b)-heat(a))}
+ // 낱말이 많이 겹치는 글. 드문 낱말일수록 크게 친다.
+ const left=rows.filter(x=>!used.has(x.k)&&['rd','gh','ko','cn'].includes(x.kind)),bags=left.map(sameWords),seen=new Map();
+ for(const b of bags)for(const w of b)seen.set(w,(seen.get(w)||0)+1);
+ const weight=w=>Math.log(1+left.length/seen.get(w)),size=bags.map(b=>[...b].reduce((n,w)=>n+weight(w)**2,0));
+ // 두 글에만 나오는 고유한 이름(예: Clawd)을 함께 쓰면 낱말이 조금만 겹쳐도 같은 것으로 본다.
+ const names=left.map(x=>new Set(String((x.original||'')+' '+(x.description||'').slice(0,220)).match(/(?<=[a-z,] )[A-Z][a-z]{4,}\b/g)||[]));
+ const coined=(i,j,near)=>near>=.25&&left[i].kind!==left[j].kind&&[...names[i]].some(n=>names[j].has(n)&&seen.get(n.toLowerCase())===2&&bags[i].has(n.toLowerCase())&&bags[j].has(n.toLowerCase()));
+ const root=left.map((_,i)=>i),top=i=>root[i]===i?i:root[i]=top(root[i]);
+ for(let i=0;i<left.length;i++)for(let j=i+1;j<left.length;j++){const [near,count]=groupPosts.score(bags[i],bags[j],size[i],size[j],weight);if(count>=3&&near>=groupPosts.limit||coined(i,j,near))root[top(j)]=top(i)}
+ const piles=new Map();left.forEach((x,i)=>piles.set(top(i),[...(piles.get(top(i))||[]),x]));
+ for(const g of piles.values())put(g,(a,b)=>Number(isRead(b))-Number(isRead(a))||Number(b.kind==='gh')-Number(a.kind==='gh')||heat(b)-heat(a));
+ return groups
+}
+groupPosts.limit=.42;
+groupPosts.score=(a,b,p,q,weight)=>{let n=0,c=0;for(const w of a)if(b.has(w)){n+=weight(w)**2;c++}return [p&&q?n/Math.sqrt(p*q):0,c]};
+const sameOf=new Map();
 function recombine(){
- const groups=new Map();
  const byTitle=new Map();
  for(const y of items){
   if(y.kind!=='deal'||y.past||money(y.price)==null||!y.indexName||!y.alias||y.alias==='원문 확인')continue;
@@ -382,19 +504,28 @@ function recombine(){
    if(shop){x.alias=shop;x.shopIndex=true}
   }
  }
- for(let x of items){
- if(x.kind!=='deal')continue;
- delete x.alt;delete x.canonical;
- if(x.past)continue;
- const key=dealKey(x);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x)
+ sameOf.clear();
+ for(const x of items){delete x.alt;delete x.canonical}
+ const now=items.filter(x=>!x.past),priced=new Map();
+ const cost=x=>{if(!priced.has(x))priced.set(x,samePrice(x));return priced.get(x)};
+ for(const group of groupDeals(now.filter(x=>x.kind==='deal'))){
+  if(group.length<2)continue;
+  group.sort((a,b)=>Number(a.ended)-Number(b.ended)||Number(saved.has(b.k))-Number(saved.has(a.k))||Number(cost(b)!==null)-Number(cost(a)!==null)||Number(!!a.indexName)-Number(!!b.indexName)||(b.score||0)-(a.score||0));
+  group[0].alt=group.slice(1).map(x=>({url:x.url,source:x.source,score:x.score,comments:x.comments,ended:x.ended,k:x.k,indexName:x.indexName,indexRank:x.indexRank,price:cost(x)!==null&&cost(x)!==cost(group[0])?x.price:''}));
+  for(const x of group.slice(1))x.canonical=group[0].k;
+  for(const x of group)sameOf.set(x.k,group)
  }
- for(const group of groups.values()){
- if(group.length<2)continue;
- group.sort((a,b)=>Number(a.ended)-Number(b.ended)||Number(!!a.indexName)-Number(!!b.indexName)||Number(saved.has(b.k))-Number(saved.has(a.k))||Number(money(b.price)!=null)-Number(money(a.price)!=null)||b.score-a.score);
- group[0].alt=group.slice(1).map(x=>({url:x.url,source:x.source,score:x.score,comments:x.comments,ended:x.ended,k:x.k,indexName:x.indexName,indexRank:x.indexRank}));
- for(let x of group.slice(1))x.canonical=group[0].k;
- }
+ for(const group of groupPosts(now.filter(x=>['rd','gh','cn','ko'].includes(x.kind)),x=>read.has(x.k)))for(const x of group)sameOf.set(x.k,group);
 }
+// 묶음에서 이 글보다 앞에 둔 글이 같은 목록에 있으면 이 글은 접는다. 이미 읽은 소식은 다른 게시판 글로 다시 띄우지 않는다.
+function folded(x,f){
+ const g=sameOf.get(x.k);if(!g)return false;
+ const unseen=f==='new'||f==='unread';
+ if(f==='new'&&!g.live&&g.some(y=>!fresh.has(y.k)))return true;
+ for(const y of g){if(y===x)return false;if(unseen&&read.has(y.k)||inFolder(y,f))return true}
+ return false
+}
+function seen(x){return read.has(x.k)||!!sameOf.get(x.k)&&!sameOf.get(x.k).live&&sameOf.get(x.k).some(y=>read.has(y.k))}
 let known=new Set([...app.known,...presetKnown,...items.flatMap(knownLabel)]);
 let folder='all',current='',mode='hot',term='',category='',dealSource='',readingSource=false,updating=false,toastTimer,langBusy,summaryNote='',zmode=1,viewKey='',skipAuto=new Set(),newestStamp=app.stamp;
 let working=false,renderToken=0;
@@ -422,16 +553,17 @@ function isCross(x){
 }
 function belongs(x,f){
  if(f==='justin')return !x.past&&justNew.has(x.k);
+ if(!inFolder(x,f))return false;
+ if(['saved','track'].includes(f)||f===folder&&(dealSource||category||term))return true;
+ return !folded(x,f)
+}
+function inFolder(x,f){
  if(f==='saved')return saved.has(x.k);
  if(f==='cn')return x.kind==='cn'&&!x.past;
  if(x.kind==='cn'&&cnSameSite(x))return false;
  if(f==='track')return watch.has(x.k);
  if(x.past)return false;
  if(x.kind==='deal'&&!['deals','focus'].includes(f))return false;
- if(x.kind==='deal'&&x.canonical&&f!=='saved'&&(f!==folder||!dealSource&&!category&&!term)){
- const parent=byKey(x.canonical);
- if(parent&&!parent.past&&(!app.hideEnded||!parent.ended)&&!matches(parent,app.excluded)&&(f!=='focus'||matches(parent,app.keyword)))return false;
- }
  if(x.kind==='deal')return (f==='deals'||f==='focus')&&(!app.hideEnded||!x.ended)&&!matches(x,app.excluded)&&(f!=='focus'||matches(x,app.keyword));
  if(f==='all')return inFeed(x)||cnPopularRelated(x);
  if(f==='explore')return true;
@@ -449,16 +581,19 @@ function belongs(x,f){
 function listing(){
  let arr=items.filter(x=>belongs(x,folder));
  if(term){let ts=term.toLowerCase().split(/\s+/);arr=arr.filter(x=>{let text=[x.id,x.alias,topics(x).map(n=>topicNames[n]).join(' '),x.try,x.caution,x.description,x.original,x.title,x.lead,x.how,x.lang,x.category,x.source,x.price,x.cnRepo,x.kind==='cn'?cnLabel(x)+' V2EX 중국 개발 글':'',titleFor(x),translated(x.original),translated(x.description),localIntro(x)?.lead,localIntro(x)?.details,x.ref?.map(z=>z.sub)].join(' ').toLowerCase();return ts.every(t=>text.includes(t))})}
- if(isDeals()){if(category)arr=arr.filter(x=>x.category===category);if(dealSource)arr=arr.filter(x=>x.source===dealSource);const active=new Set(arr.map(x=>x.k));arr=arr.filter(x=>!x.canonical||!active.has(x.canonical))}
+ if(isDeals()){if(category)arr=arr.filter(x=>x.category===category);if(dealSource)arr=arr.filter(x=>x.source===dealSource);}
+ if(!['saved','track'].includes(folder)){const active=new Set(arr);arr=arr.filter(x=>{const g=sameOf.get(x.k);return !g||g.find(y=>active.has(y))===x})}
  if(mode==='change'&&isDeals())arr=arr.filter(x=>!x.indexName&&x.elapsed>0);
  if(['week','day','change'].includes(mode)&&!isDeals())arr=arr.filter(x=>x.kind==='gh'&&(mode==='change'?x.elapsed>0:!!x.history));
- const rank=x=>{
+ // 여러 게시판에 올라온 핫딜은 그중 가장 반응이 큰 글로 순서를 정한다.
+ const rank=x=>x.alt?.length&&['hot','vote','talk','change'].includes(mode)?Math.max(...[x,...x.alt.map(a=>byKey(a.k))].filter(y=>y&&(!y.ended||x.ended)).map(rankOne))+(mode==='hot'?Math.min(12,4*x.alt.length):0):rankOne(x);
+ const rankOne=x=>{
  if(mode==='new')return +(new Date(x.kind==='deal'?x.at:(x.created||x.first)))||x.at;
  if(mode==='week')return week(x);if(mode==='day')return x.history?.at(-1)||0;
  if(mode==='change')return x.delta??-1e8;if(mode==='talk')return x.comments??x.hn?.comments??0;if(mode==='vote')return x.score||0;
  if(mode==='price')return money(x.price)===null?-1e10:-money(x.price);
  if(x.kind==='deal'&&x.indexName)return (x.indexRank?146-1.75*x.indexRank:62)+(unit(x)?5:0)-(x.ended?1e5:0)-Math.min(140,Math.floor(Math.max(0,Date.now()-x.at)/HOUR)*2);
- if(x.kind==='deal')return 22*Math.log2(1+Math.max(0,x.score||0))+Math.min(30,3*Math.log2(1+x.comments))+(unit(x)?6:0)+(x.alt?.length?4:0)-(/일일적립|라이브예고|라방 랜덤/.test(x.title)?90:0)-Math.min(130,Math.floor(Math.max(0,Date.now()-x.at)/HOUR)*2)+Math.min(Math.max(6,x.score*.55),Math.log2(1+x.comments)*2)+Math.min(18,Math.max(0,x.delta||0)*2)+(x.ended?-1e5:0);
+ if(x.kind==='deal')return 22*Math.log2(1+Math.max(0,x.score||0))+Math.min(30,3*Math.log2(1+x.comments))+(unit(x)?6:0)-(/일일적립|라이브예고|라방 랜덤/.test(x.title)?90:0)-Math.min(130,Math.floor(Math.max(0,Date.now()-x.at)/HOUR)*2)+Math.min(Math.max(6,x.score*.55),Math.log2(1+x.comments)*2)+Math.min(18,Math.max(0,x.delta||0)*2)+(x.ended?-1e5:0);
  if(x.kind==='cn')return (inFeed(x)?70:topics(x).length?36:15)+Math.min(15,Math.log2(1+(x.comments||0))*3)+(topics(x).includes('limits')?6:0)-(read.has(x.k)?6:0)-Math.min(29,Math.max(0,Date.now()-Date.parse(x.created))/DAY*5);
  if(x.kind==='notice'){
  if(archiveOnly(x))return x.reference?12:4;
@@ -477,7 +612,7 @@ function listing(){
  return arr.sort((a,b)=>rank(b)-rank(a)||(b.first-a.first));
 }
 function nav(){
- const n=(f,i,l=folders[f])=>{let cnt=items.filter(x=>belongs(x,f)&&!(x.kind==='deal'&&x.canonical&&['deals','focus'].includes(f)&&belongs(byKey(x.canonical),f))).length;return `<button data-folder="${escape(f)}" class="${f===folder?'current ':''}${f==='deals'?'hotnav':''}" ${f===folder?'aria-current="page"':''}>${icon(i)}<span>${escape(l)}</span><small>${cnt}</small></button>`};
+ const n=(f,i,l=folders[f])=>{let cnt=items.filter(x=>inFolder(x,f)&&(['saved','track'].includes(f)||!folded(x,f))).length;return `<button data-folder="${escape(f)}" class="${f===folder?'current ':''}${f==='deals'?'hotnav':''}" ${f===folder?'aria-current="page"':''}>${icon(i)}<span>${escape(l)}</span><small>${cnt}</small></button>`};
  $('folders').innerHTML=n('all','inbox')+n('new','new')+n('unread','mail')+n('saved','save')+'<h3>관심 주제</h3>'+n('work','stack')+n('local','repo')+n('limits','calendar')+
  '<h3>쇼핑</h3>'+n('deals','fire')+n('focus','tag')+
  '<h3>개발 소식</h3>'+n('explore','folder')+n('track','watch')+n('cross','trend')+n('cn','lang')+n('gh','repo')+n('hn','talk')+n('rd','talk')+n('kr','note')+
@@ -509,17 +644,18 @@ function status(message){
 }
 function hasOriginal(x){return x.kind==='cn'||x.kind==='rd'||x.kind==='gh'||!!x.announcement}
 function discussion(x){return x.hn?'HN '+fmt(x.hn.points)+'점':x.ref?.length?x.ref[0].sub:''}
+const bundled=x=>{const n=(sameOf.get(x.k)?.length||1)-1;return n&&x.kind!=='deal'?' · 비슷한 글 '+n+'개':''};
 function row(x){
  if(x.kind==='notice')return noticeRow(x);
  if(x.kind==='cn')return cnRow(x);
- let d=x.kind==='deal',g=x.kind==='gh',sel=current===x.k,extra=d?[x.source+(x.via&&x.popular?' 포텐':'')+(x.alt?.length?' 외 '+x.alt.length+'곳':''),x.category].filter(Boolean).join(' · '):g?[x.lang,discussion(x)].filter(Boolean).join(' · '):x.kind==='rd'?(topics(x).includes('limits')?houseTag(x):x.rank?'주간 '+x.rank+'위':'최신 글'):'게시판 인기';
+ let d=x.kind==='deal',g=x.kind==='gh',sel=current===x.k,extra=d?[x.source+(x.via&&x.popular?' 포텐':'')+(x.alt?.length?' 외 '+x.alt.length+'건':''),x.category].filter(Boolean).join(' · '):g?[x.lang,discussion(x)].filter(Boolean).join(' · '):x.kind==='rd'?(topics(x).includes('limits')?houseTag(x):x.rank?'주간 '+x.rank+'위':'최신 글'):'게시판 인기';
  let detail=d&&mode==='change'&&x.elapsed?'순증 '+pt(x.delta):x.indexName?(x.indexRank?'지름알림 '+x.indexRank+'위':'지름알림 실시간'):g?(mode==='day'?'오늘':mode==='change'&&x.elapsed?mins(x.elapsed)+' 순증':'7일'):d?(x.source==='어미새'?'좋아요 ':'추천 ')+fmt(x.score):'댓글 '+fmt(x.comments);
  let num=g?(mode==='day'?x.history?.at(-1):mode==='change'?x.delta:x.history?week(x):undefined):x.score;
  let metric=d?`<span class="price">${escape(x.price)}</span>`:`<span class="delta ${g?'':x.kind==='rd'?'reddit':'fm'}">${g?icon('star',13):icon('trend',14)} ${g?(num==null?'집계 대기':pt(num)):fmt(num)+'점'}</span>`;
- return `<button class="row ${sel?'chosen':''} ${read.has(x.k)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}">
+ return `<button class="row ${sel?'chosen':''} ${seen(x)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}">
  <span class="from"><strong>${escape(d&&['판매처 미표기','원문 확인'].includes(x.alias)?x.source+' 핫딜':x.alias)}</strong>${saved.has(x.k)?icon('save',14,true):''}${metric}</span>
  <span class="subject">${d&&x.ended?'[종료] ':''}${escape(titleFor(x))}</span>
- <span class="foot">${d&&matches(x,app.keyword)?'<span class="chip orange">관심</span>':''}${!d&&isCross(x)?'<span class="chip good">동시 화제</span>':!d&&topics(x).length&&['all','new','unread','explore'].includes(folder)?'<span class="chip focuslabel">'+(topics(x).includes('limits')?'한도':topics(x).length>1?'자동화 · 로컬':topicNames[topics(x)[0]])+'</span>':''}<span class="truncate">${escape(extra)}</span><span class="flex"></span>${escape(detail)}${d&&!x.indexName?' '+icon('talk',13)+fmt(x.comments):''}</span></button>`;
+ <span class="foot">${d&&matches(x,app.keyword)?'<span class="chip orange">관심</span>':''}${!d&&isCross(x)?'<span class="chip good">동시 화제</span>':!d&&topics(x).length&&['all','new','unread','explore'].includes(folder)?'<span class="chip focuslabel">'+(topics(x).includes('limits')?'한도':topics(x).length>1?'자동화 · 로컬':topicNames[topics(x)[0]])+'</span>':''}<span class="truncate">${escape(extra+bundled(x))}</span><span class="flex"></span>${escape(detail)}${d&&!x.indexName?' '+icon('talk',13)+fmt(x.comments):''}</span></button>`;
 }
 function refreshUI(reset=false,keep=false){
  nav();status(updating?'출처를 확인 중…':undefined);
@@ -741,10 +877,10 @@ function cnLinks(x){
 function cnCommentLabel(x){return Number.isInteger(x.comments)?'댓글 '+fmt(x.comments)+'개':'댓글 미확인'}
 function cnRow(x){
  const sel=current===x.k,popular=inFeed(x);
- return `<button class="row ${sel?'chosen':''} ${read.has(x.k)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}">
+ return `<button class="row ${sel?'chosen':''} ${seen(x)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}">
  <span class="from"><strong>${escape(cnLabel(x))}</strong>${saved.has(x.k)?icon('save',14,true):''}<span class="delta ${popular?'reddit':'fm'}">${icon('talk',14)} ${escape(cnCommentLabel(x))}</span></span>
  <span class="subject">${escape(titleFor(x))}</span>
- <span class="foot"><span class="chip ${popular?'good':'focuslabel'}">${popular&&folder==='cn'?'맞춤 포텐':escape(cnCategory(x))}</span><span class="truncate">V2EX${x.otherId?' · 글 2개':''}</span><span class="flex"></span>${stamp(x.created)}</span></button>`
+ <span class="foot"><span class="chip ${popular?'good':'focuslabel'}">${popular&&folder==='cn'?'맞춤 포텐':escape(cnCategory(x))}</span><span class="truncate">V2EX${x.otherId?' · 글 2개':''}${bundled(x)}</span><span class="flex"></span>${stamp(x.created)}</span></button>`
 }
 function cnOptions(){
  return `<button class="textbtn" data-cn-info>${icon('help',15)} V2EX 선별 기준과 출처</button><span class="flex"></span><button class="textbtn" data-cn-tr>${icon('lang',15)} 중국어 번역</button>`
@@ -808,7 +944,7 @@ function limitRefs(){
 }
 function noticeRow(x){
  const label=houseTag(x),sel=x.k===current;
- return `<button class="row ${sel?'chosen':''} ${read.has(x.k)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}"><span class="from"><strong>${escape(x.alias)}</strong>${saved.has(x.k)?icon('save',14,true):''}<span class="delta bulletin">${icon('calendar',14)} ${label}</span></span><span class="subject">${escape(titleFor(x))}</span><span class="foot">사용량·리셋<span class="flex"></span>${x.expires?stamp(x.expires)+' KST 종료':x.created?stamp(x.created)+' 게시':'공식 도움말'}</span></button>`
+ return `<button class="row ${sel?'chosen':''} ${seen(x)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}"><span class="from"><strong>${escape(x.alias)}</strong>${saved.has(x.k)?icon('save',14,true):''}<span class="delta bulletin">${icon('calendar',14)} ${label}</span></span><span class="subject">${escape(titleFor(x))}</span><span class="foot">사용량·리셋<span class="flex"></span>${x.expires?stamp(x.expires)+' KST 종료':x.created?stamp(x.created)+' 게시':'공식 도움말'}</span></button>`
 }
 function noticeBody(x){
  if(x.announcement&&readingSource)return '<div lang="en" class="callout">'+escape(x.description)+'</div>'+linkRow(x);
@@ -883,6 +1019,10 @@ function linksFor(x){
  if(related&&cnDiscussionUrl(related.cnId))links.push(['V2EX 토론',cnDiscussionUrl(related.cnId)]);
  return links;
 }
+function sameNote(x){
+ const g=x.kind==='deal'?null:sameOf.get(x.k),rest=g?.filter(y=>y!==x);if(!rest?.length)return '';
+ return `<section class="commentary"><h3>${icon('stack',17)}비슷해서 함께 묶은 글 ${rest.length}개</h3>${rest.map(y=>`<div class="thread"><button class="textbtn sameItem" data-select="${escape(y.k)}">${escape(titleFor(y))}</button><br><small>${escape(y.kind==='gh'?y.id+' · 스타 '+fmt(y.stars):(y.kind==='cn'?'V2EX':y.alias)+' · '+(y.kind==='rd'?fmt(y.score)+'점 · ':'')+'댓글 '+fmt(y.comments)+' · '+stamp(y.created))}</small></div>`).join('')}</section>`
+}
 function linkRow(x){return '<div class="linkrow">'+linksFor(x).map(([label,url],i)=>ext(url,label,i===0)).join('')+'</div>'}
 function srcMetrics(x){
  let g=x.kind==='gh',r=x.kind==='rd',d=x.kind==='deal';
@@ -913,7 +1053,7 @@ function dealBody(x){
  if(x.past||Date.now()-x.at>6*HOUR)hints.push('이전 확인 자료예요. 지금도 판매 중인지 원문을 먼저 확인하세요.');
  if(x.ended)hints.push('종료 또는 품절 표시가 있습니다.');
  if(/회원|와우|멤버|네멤|카드|조건|이상|첫.?구매|쿠폰|구독|무실적|통신|약정/.test(x.shipping+' '+x.title))hints.push('멤버십·쿠폰·약정 등 적용 조건에 따라 실제 결제액이 달라질 수 있어요.');
- if(x.alt?.length)hints.push('같은 상품으로 보이는 자료가 더 있어요. '+x.alt.map(t=>t.source+' '+(t.indexName?(t.indexRank?'지름알림 '+t.indexRank+'위':'지름알림 목록'):t.ended?'종료 표시':'추천 '+fmt(t.score)+' · 댓글 '+fmt(t.comments))).join(' / '));
+ if(x.alt?.length)hints.push('같은 상품으로 보이는 자료가 더 있어요. '+x.alt.map(t=>t.source+' '+(t.indexName?(t.indexRank?'지름알림 '+t.indexRank+'위':'지름알림 목록'):t.ended?'종료 표시':'추천 '+fmt(t.score)+' · 댓글 '+fmt(t.comments))+(t.price?' · '+t.price:'')).join(' / '));
  if(x.comments>=25&&x.score*4<x.comments)hints.push('추천에 비해 댓글이 많아요. 가격이나 품질 이견이 있는지 댓글을 살펴보세요.');
  const food=/식품|먹거리|음식|푸드|농산|식료|과자|음료/.test(x.category+x.title);
  if(food)hints.push('미리 살 경우 소비기한과 보관 방법, 기간 안에 먹을 수 있는 분량을 확인하세요.');
@@ -936,7 +1076,7 @@ function original(x){return [x.original,x.description].filter(Boolean).join('\n\
 function bodyFor(x){
  if(x.kind==='deal')return dealBody(x);
  if(x.kind==='notice')return noticeBody(x);
- if(x.kind==='ko')return srcMetrics(x)+`<div class="bodycopy"><p>${escape(x.lead||'펨코 AI 게시판의 인기 목록에서 확인한 글이에요. 제목과 반응 수만 가져왔습니다.')}</p></div>${linkRow(x)}<p class="detailnote">${stamp(x.at)} KST · 공개 글 기준</p>`;
+ if(x.kind==='ko')return srcMetrics(x)+`<div class="bodycopy"><p>${escape(x.lead||'펨코 AI 게시판의 인기 목록에서 확인한 글이에요. 제목과 반응 수만 가져왔습니다.')}</p></div>${linkRow(x)}<p class="detailnote">${stamp(x.at)} KST · 공개 글 기준</p>`+sameNote(x);
  let content='',isR=x.kind==='rd';
  const editorial=localIntro(x);
  let lead=editorial?.lead||x.lead||originalOrKorean(x.description)||'';
@@ -954,8 +1094,8 @@ function bodyFor(x){
  const pending=pendingLanguage(x);
  if(!readingSource&&pending&&app.auto)content+=translationControl(pending);
  if(isR)content+=`<div class="detailnote">${escape(x.description?'Redlisten에 공개된 제목과 발췌까지만 표시합니다.':'제목만 제공된 글입니다. 본문·댓글은 원문을 확인하세요.')}<br>${stamp(x.at)} KST 인덱스 기준 · <a href="${escape(x.src)}" target="_blank" rel="noreferrer">출처 Redlisten</a></div>`;
- if(x.kind==='cn')return content+cnSummary(x);
- return content+srcMetrics(x)+linkRow(x)+cnRelatedNote(x)+discussionSection(x)
+ if(x.kind==='cn')return content+cnSummary(x)+sameNote(x);
+ return content+srcMetrics(x)+linkRow(x)+cnRelatedNote(x)+discussionSection(x)+sameNote(x)
 }
 function article(reset=false){
  const x=byKey(current);actions(x);const a=$('article');renderToken++;transLabel();
@@ -1841,7 +1981,9 @@ function refreshNote(kind,text=''){
 }
 // 누르기 전에 없던 글만 센다. 핫딜은 맞춤 포텐에 나오지 않으므로 어디에 들어갔는지도 알려 준다.
 function refreshResult(before){
- const added=items.filter(x=>!before.has(x.k)&&(belongs(x,'deals')||belongs(x,'explore')));
+ // 이미 있던 소식이 다른 게시판에 또 올라온 것은 새 글로 세지 않는다.
+ const again=x=>{const g=sameOf.get(x.k);return !!g&&!g.live&&g.some(y=>before.has(y.k))};
+ const added=items.filter(x=>!before.has(x.k)&&!again(x)&&(belongs(x,'deals')||belongs(x,'explore')));
  justNew=new Set(added.map(x=>x.k));
  const deals=added.filter(x=>x.kind==='deal').length,inbox=added.filter(x=>belongs(x,'all')).length,rest=added.length-deals-inbox;
  const parts=[inbox&&folders.all+' '+inbox,deals&&'핫딜 '+deals,rest&&folders.explore+' '+rest].filter(Boolean).join(', ');
