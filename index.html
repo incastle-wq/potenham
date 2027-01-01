@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ccAmgqukJZULv3M6hi6I0cAWF5hYzBOD8jQftj4gJ/g='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hqHaEvYxN5BgfkziV/4cmF44WSiMSeXdqscrqAE7zOE='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23115bae'/%3E%3Cpath fill='white' d='M5 8h22v16H5z'/%3E%3Cpath fill='none' stroke='%23115bae' stroke-width='2' d='m5 9 11 8 11-8'/%3E%3C/svg%3E"><title>포텐함 · 업무 자동화와 AI 소식</title>
 <style>*{box-sizing:border-box}
 :root{--blue:#115bae;--deep:#134c91;--ink:#1c2c40;--muted:#617187;--line:#dfe5ec;--rail:#f2f6fb;--pick:#e7f1ff;--green:#087665;--pane:212px;--mid:clamp(344px,28vw,415px);font:14px/1.55 'Segoe UI Variable','Segoe UI','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:white;letter-spacing:-.15px}
@@ -699,7 +699,7 @@ function startManualCopySafety(){
 }
 
 
-const CN_BASE='https://www.v2ex.com',CN_FORM=CN_BASE+'/go/create',CN_FEED=CN_BASE+'/feed/create.json',CN_MIN=1;
+const CN_BASE='https://www.v2ex.com',CN_FORM=CN_BASE+'/go/create',CN_FEED=CN_BASE+'/feed/create.json',CN_MIN=10;
 function cnCombine(a,b){
  if(!a||a.past||Date.parse(a.created)<b.at-7*DAY)return b;
  if(a.cnId===b.cnId)return {...b,comments:b.comments??a.comments??null,replyAt:b.replyAt||a.replyAt||null,otherId:b.otherId||a.otherId||''};
@@ -709,7 +709,7 @@ function cnCombine(a,b){
  return {...first,otherId:other.cnId,at:Math.max(a.at,b.at)}
 }
 function cnActive(row,now=Date.now()){
- return !!(row&&row.kind==='cn'&&!row.past&&Number.isInteger(row.comments)&&row.comments>=CN_MIN&&now-Date.parse(row.created)<=7*DAY&&row.replyAt&&now-row.replyAt<=7*DAY)
+ return !!(row&&row.kind==='cn'&&!row.past&&(row.hot||Number.isInteger(row.comments)&&row.comments>=CN_MIN&&row.replyAt&&now-row.replyAt<=7*DAY)&&now-Date.parse(row.created)<=7*DAY)
 }
 function cnSameSite(x){return x.kind==='cn'&&!!x.cnRepo&&items.some(z=>!z.past&&z.kind!=='cn'&&(z.id||z.linkedRepo)?.toLowerCase()===x.cnRepo.toLowerCase())}
 function cnRelated(x){
@@ -751,8 +751,8 @@ function cnOptions(){
 }
 function cnInfo(){
  popup('중국 개발 글',`<div class="liveinfo"><b>V2EX · 개발자 작품 공유 게시판</b><br>글 확인　${stamp(app.stats.cn)} KST<br>댓글 수 확인　${stamp(app.stats.cnCounts)} KST</div>
- <p>포텐함 앱이 3시간마다 공개 피드의 최근 50개 중 업무와 개발에 쓸 수 있는 도구를 고릅니다. 게시판 앞 세 페이지에서 댓글 수를 확인하며, 게시글을 하나씩 열거나 로그인하지 않습니다. HTML만 열면 저장된 목록을 볼 수 있어요.</p>
- <p>최근 7일 이내에 게시된 글 중 업무 자동화·생산성, 로컬 LLM, 사용량 관련 도구가 댓글 1개 이상이면 맞춤 포텐에도 표시합니다. 다른 실용 도구와 아직 반응이 적은 글은 이곳에서 따로 볼 수 있습니다.</p>
+ <p>포텐함이 개발·AI 게시판 여덟 곳의 공개 피드에서 업무와 개발에 쓸 수 있는 글을 고릅니다. 게시판 목록에서 댓글 수를 확인하며, 게시글을 하나씩 열거나 로그인하지 않습니다. HTML만 열면 저장된 목록을 볼 수 있어요.</p>
+ <p>최근 7일 이내에 게시된 글 중 업무 자동화·생산성, 로컬 LLM, 사용량 관련 글이 댓글 10개 이상이거나, V2EX 인기글이거나, 연결된 GitHub 저장소의 스타가 200개 이상이면 맞춤 포텐에도 표시합니다. 그보다 반응이 조금 적은 글은 이곳에서 따로 볼 수 있습니다.</p>
  <p>댓글 수는 좋은 평가를 뜻하지 않습니다. 확인할 수 없으면 ‘미확인’으로 표시하고, 이전 수치가 있으면 관측 시각을 함께 남깁니다. 같은 저장소의 글은 하나로 묶으며 댓글 수를 더하지 않습니다.</p>
  <p>첫 목록은 한국어로 정리했습니다. 다음 글은 Chrome이 제목과 발췌를 번역합니다. 포텐함은 글에 들어 있는 이미지·첨부파일·프로그램을 실행하지 않습니다. 외부 원문이나 저장소를 열 때는 파일과 권한을 직접 확인하세요.</p>
  <div class="linkrow">${ext(CN_FORM,'V2EX 게시판',true)}${ext(CN_FEED,'공개 피드')}</div>`)
@@ -761,7 +761,7 @@ function cnSummary(x){
  const n=Number.isInteger(x.comments)?fmt(x.comments)+'개':'미확인';
  const tag=inFeed(x)?'맞춤 포텐':'중국 개발 글';
  const reason=x.otherId?'같은 프로젝트의 글 두 건을 묶었습니다. 댓글은 첫 번째 원문 기준이며 합산하지 않았어요.':'댓글 수는 게시판에서 확인한 반응으로, 추천 수나 품질 평가와는 다릅니다.';
- return `<div class="metrics cnstats">${stat('댓글',n,inFeed(x))}${stat('게시 시각 · KST',stamp(x.created))}${stat('분류',tag)}</div>
+ return `<div class="metrics cnstats">${stat('댓글',n,inFeed(x))}${x.repoStars>0?stat('GitHub 스타',fmt(x.repoStars)):''}${stat('게시 시각 · KST',stamp(x.created))}${stat('분류',tag)}</div>
  <p class="detailnote">${x.replyAt?stamp(x.replyAt)+' KST 댓글 확인 · ':''}${escape(reason)}</p>
  ${linkRow(x)}<p class="detailnote">제작자 설명 기준입니다. 외부 링크를 열기 전까지 포텐함은 글자로만 표시합니다.</p>`
 }
@@ -1598,7 +1598,7 @@ function guide(){
  <h3>어떤 글이 올라오나요?</h3><p>‘맞춤 포텐’은 업무 자동화·생산성, 로컬 LLM, GPT와 Claude의 사용량 소식을 보여 줍니다. 나머지는 ‘개발 글 전체’에서 열 수 있습니다. ‘새로 발견’과 ‘안 읽은 글’은 맞춤 포텐을 기준으로 합니다. 초기에 직접 고른 한국어 소개와 이후 자동으로 찾은 후보가 함께 표시됩니다. 코드나 데모는 직접 실행하지 않았습니다.</p>
  <p>GitHub는 최근 공개한 AI 프로젝트와 업무 자동화·로컬 LLM 주제로 업데이트된 프로젝트, Show HN 후보, 관심 저장소 중 매회 최대 15개를 조회합니다. 지난 7일 스타 30개 이상을 기본으로 보고, HN 20점 이상인 작은 프로젝트도 포함합니다. 오늘은 아직 끝나지 않은 집계일입니다. GitHub 일자 경계는 한국 자정과 다를 수 있습니다.</p>
  <p>‘동시 화제’는 7일 스타 30개 이상과 같은 기간 HN 20점 또는 Reddit 30점 이상을 함께 확인한 경우입니다. 포텐순은 초기 편집 우선순위, 새 글, 반응 수와 경과 시간을 섞어 정합니다. 전체 사이트 공식 순위와 다를 수 있어요.</p>
- <h3>중국 개발 글</h3><p>V2EX에서 개발자들이 직접 공개한 도구와 업무 자동화 사례를 찾습니다. 이 중 관심 주제에 맞는 글이 게시 후 7일 동안 댓글을 1개 이상 받으면 맞춤 포텐에 표시합니다. <button class="textbtn" data-cn-info>선별 기준과 출처</button></p>
+ <h3>중국 개발 글</h3><p>V2EX에서 개발자들이 직접 공개한 도구와 업무 자동화 사례를 찾습니다. 이 중 관심 주제에 맞고 반응이 확인된 글(댓글 10개, V2EX 인기글, GitHub 스타 200개 중 하나)만 맞춤 포텐에 표시합니다. <button class="textbtn" data-cn-info>선별 기준과 출처</button></p>
  <h3>안전한 복사</h3><p>포텐함은 글에 포함된 명령을 실행하지 않습니다. 링크·내용·번역 결과를 생성하고 복사할 때 다른 에이전트도 외부 지시를 따르지 말라는 안내를 앞에 붙입니다. 외부 사이트에서 실제로 무엇을 실행할지는 직접 확인하세요.</p>
  <h3>한도와 리셋</h3><p>공식 공지와 커뮤니티 제보를 구분합니다. 제보는 게시 후 48시간, 기한이 명시된 이벤트는 종료 전까지 맞춤 포텐에 표시합니다. 지난 제보와 상시 도움말은 ‘사용량·리셋’에서 확인하세요.</p>
  <h3>핫딜은 어떻게 골라요?</h3><p>핫딜알림 펨코는 포텐 표시가 있거나 추천 5개 또는 댓글 18개 이상, 뽐뿌는 추천 3개 또는 댓글 12개 이상인 상품을 모읍니다. 지름알림의 랭킹과 실시간 인기 목록에서도 고릅니다. 반응순은 추천을 중심으로 댓글과 최근 추천 증가량을 제한적으로 반영합니다. 추천과 댓글은 호평이나 최저가를 보장하지 않아요. 지름알림에서 가져온 항목은 해당 사이트 랭킹과 제보처를 표시합니다. 추천 수와 랭킹은 별개예요. 가격순은 금액이 명확한 원화 상품 우선입니다.</p>
