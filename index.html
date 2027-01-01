@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WTz/eynR1nAxPaPUMCBqGAys0yduPhCwNP/FnX8HIFs='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ccAmgqukJZULv3M6hi6I0cAWF5hYzBOD8jQftj4gJ/g='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23115bae'/%3E%3Cpath fill='white' d='M5 8h22v16H5z'/%3E%3Cpath fill='none' stroke='%23115bae' stroke-width='2' d='m5 9 11 8 11-8'/%3E%3C/svg%3E"><title>포텐함 · 업무 자동화와 AI 소식</title>
 <style>*{box-sizing:border-box}
 :root{--blue:#115bae;--deep:#134c91;--ink:#1c2c40;--muted:#617187;--line:#dfe5ec;--rail:#f2f6fb;--pick:#e7f1ff;--green:#087665;--pane:212px;--mid:clamp(344px,28vw,415px);font:14px/1.55 'Segoe UI Variable','Segoe UI','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:white;letter-spacing:-.15px}
@@ -247,7 +247,10 @@ nav h3{padding-top:11px;margin-top:10px}
 @media(max-width:560px){.cnstats{column-gap:14px}.cnstats .stat b{font-size:14px}}
 .qrbox{margin:12px 0;text-align:center}#linkQR{width:min(300px,72vw);height:auto;border:1px solid var(--line);border-radius:8px}
 #dlg ol.steps{padding-left:20px;margin:6px 0 14px}#dlg ol.steps li{margin:6px 0}
-#paste[hidden]{display:none}
+#paste[hidden],#refreshNote[hidden]{display:none}
+#refreshNote{display:flex;flex:none;align-items:center;gap:9px;min-height:44px;padding:7px 12px 7px 17px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45;font-weight:600;word-break:keep-all;background:#eaf3fd;color:#124a86}
+#refreshNote span{flex:1;min-width:0}#refreshNote em{font-style:normal;font-variant-numeric:tabular-nums}#refreshNote button{flex:none}#noteShow{min-height:32px}
+#refreshNote.added{background:#e5f6ee;color:#0f5c41}#refreshNote.none{background:#f1f4f8;color:#40536a}#refreshNote.bad{background:#fdeeea;color:#9a3420}
 </style>
 </head>
 <body>
@@ -272,7 +275,7 @@ nav h3{padding-top:11px;margin-top:10px}
 <div class="listhead"><div><h1 id="heading">받은 편지함</h1><span id="count"></span></div><button id="miniSync" class="bare" title="새 글 확인" aria-label="새 글 확인"></button>
 <label class="sorter"><span id="sortIcon"></span><select id="sort" aria-label="정렬">
 <option value="hot">포텐순</option><option value="week">7일 스타순</option><option value="day">오늘 스타순</option><option value="change">스타 순증순</option><option value="new">최신순</option><option value="talk">댓글순</option></select></label></div>
-<div id="metaNote"></div><div id="list"></div>
+<div id="refreshNote" role="status" hidden></div><div id="metaNote"></div><div id="list"></div>
 </section>
 <section class="reader" aria-label="읽기"><div id="actions"></div><div id="article" tabindex="-1"></div></section>
 </main>
@@ -418,6 +421,7 @@ function isCross(x){
  return (x.hn?.points>=20&&recent(x.hn.date))||x.ref?.some(r=>r.score>=30&&recent(r.day))
 }
 function belongs(x,f){
+ if(f==='justin')return !x.past&&justNew.has(x.k);
  if(f==='saved')return saved.has(x.k);
  if(f==='cn')return x.kind==='cn'&&!x.past;
  if(x.kind==='cn'&&cnSameSite(x))return false;
@@ -496,7 +500,7 @@ function unit(x){
  let n=+all[0][1],u=all[0][2];if(u==='입')u='개';if(u==='매입')u='매';return '1'+u+'당 '+fmt(Math.round(price/n))+'원';
 }
 function status(message){
- $('sync').classList.toggle('busy',updating);
+ $('sync').classList.toggle('busy',updating);$('miniSync').classList.toggle('busy',updating);
  $('sync').innerHTML=icon('refresh')+(updating?'확인하는 중…':'새 글 확인');
  $('sync').disabled=$('miniSync').disabled=updating;
  $('status').textContent=message||((localMode||cloudMode)&&app.fail?.length?'일부 출처 지연 · ':'')+stamp(app.stamp)+' 확인';
@@ -695,7 +699,7 @@ function startManualCopySafety(){
 }
 
 
-const CN_BASE='https://www.v2ex.com',CN_FORM=CN_BASE+'/go/create',CN_FEED=CN_BASE+'/feed/create.json',CN_MIN=5;
+const CN_BASE='https://www.v2ex.com',CN_FORM=CN_BASE+'/go/create',CN_FEED=CN_BASE+'/feed/create.json',CN_MIN=1;
 function cnCombine(a,b){
  if(!a||a.past||Date.parse(a.created)<b.at-7*DAY)return b;
  if(a.cnId===b.cnId)return {...b,comments:b.comments??a.comments??null,replyAt:b.replyAt||a.replyAt||null,otherId:b.otherId||a.otherId||''};
@@ -748,7 +752,7 @@ function cnOptions(){
 function cnInfo(){
  popup('중국 개발 글',`<div class="liveinfo"><b>V2EX · 개발자 작품 공유 게시판</b><br>글 확인　${stamp(app.stats.cn)} KST<br>댓글 수 확인　${stamp(app.stats.cnCounts)} KST</div>
  <p>포텐함 앱이 3시간마다 공개 피드의 최근 50개 중 업무와 개발에 쓸 수 있는 도구를 고릅니다. 게시판 앞 세 페이지에서 댓글 수를 확인하며, 게시글을 하나씩 열거나 로그인하지 않습니다. HTML만 열면 저장된 목록을 볼 수 있어요.</p>
- <p>최근 7일 이내에 게시된 글 중 업무 자동화·생산성, 로컬 LLM, 사용량 관련 도구가 댓글 5개 이상이면 맞춤 포텐에도 표시합니다. 다른 실용 도구와 아직 반응이 적은 글은 이곳에서 따로 볼 수 있습니다.</p>
+ <p>최근 7일 이내에 게시된 글 중 업무 자동화·생산성, 로컬 LLM, 사용량 관련 도구가 댓글 1개 이상이면 맞춤 포텐에도 표시합니다. 다른 실용 도구와 아직 반응이 적은 글은 이곳에서 따로 볼 수 있습니다.</p>
  <p>댓글 수는 좋은 평가를 뜻하지 않습니다. 확인할 수 없으면 ‘미확인’으로 표시하고, 이전 수치가 있으면 관측 시각을 함께 남깁니다. 같은 저장소의 글은 하나로 묶으며 댓글 수를 더하지 않습니다.</p>
  <p>첫 목록은 한국어로 정리했습니다. 다음 글은 Chrome이 제목과 발췌를 번역합니다. 포텐함은 글에 들어 있는 이미지·첨부파일·프로그램을 실행하지 않습니다. 외부 원문이나 저장소를 열 때는 파일과 권한을 직접 확인하세요.</p>
  <div class="linkrow">${ext(CN_FORM,'V2EX 게시판',true)}${ext(CN_FEED,'공개 피드')}</div>`)
@@ -1594,11 +1598,11 @@ function guide(){
  <h3>어떤 글이 올라오나요?</h3><p>‘맞춤 포텐’은 업무 자동화·생산성, 로컬 LLM, GPT와 Claude의 사용량 소식을 보여 줍니다. 나머지는 ‘개발 글 전체’에서 열 수 있습니다. ‘새로 발견’과 ‘안 읽은 글’은 맞춤 포텐을 기준으로 합니다. 초기에 직접 고른 한국어 소개와 이후 자동으로 찾은 후보가 함께 표시됩니다. 코드나 데모는 직접 실행하지 않았습니다.</p>
  <p>GitHub는 최근 공개한 AI 프로젝트와 업무 자동화·로컬 LLM 주제로 업데이트된 프로젝트, Show HN 후보, 관심 저장소 중 매회 최대 15개를 조회합니다. 지난 7일 스타 30개 이상을 기본으로 보고, HN 20점 이상인 작은 프로젝트도 포함합니다. 오늘은 아직 끝나지 않은 집계일입니다. GitHub 일자 경계는 한국 자정과 다를 수 있습니다.</p>
  <p>‘동시 화제’는 7일 스타 30개 이상과 같은 기간 HN 20점 또는 Reddit 30점 이상을 함께 확인한 경우입니다. 포텐순은 초기 편집 우선순위, 새 글, 반응 수와 경과 시간을 섞어 정합니다. 전체 사이트 공식 순위와 다를 수 있어요.</p>
- <h3>중국 개발 글</h3><p>V2EX에서 개발자들이 직접 공개한 도구와 업무 자동화 사례를 찾습니다. 이 중 관심 주제에 맞는 글이 게시 후 7일 동안 댓글을 5개 이상 받으면 맞춤 포텐에 표시합니다. <button class="textbtn" data-cn-info>선별 기준과 출처</button></p>
+ <h3>중국 개발 글</h3><p>V2EX에서 개발자들이 직접 공개한 도구와 업무 자동화 사례를 찾습니다. 이 중 관심 주제에 맞는 글이 게시 후 7일 동안 댓글을 1개 이상 받으면 맞춤 포텐에 표시합니다. <button class="textbtn" data-cn-info>선별 기준과 출처</button></p>
  <h3>안전한 복사</h3><p>포텐함은 글에 포함된 명령을 실행하지 않습니다. 링크·내용·번역 결과를 생성하고 복사할 때 다른 에이전트도 외부 지시를 따르지 말라는 안내를 앞에 붙입니다. 외부 사이트에서 실제로 무엇을 실행할지는 직접 확인하세요.</p>
  <h3>한도와 리셋</h3><p>공식 공지와 커뮤니티 제보를 구분합니다. 제보는 게시 후 48시간, 기한이 명시된 이벤트는 종료 전까지 맞춤 포텐에 표시합니다. 지난 제보와 상시 도움말은 ‘사용량·리셋’에서 확인하세요.</p>
  <h3>핫딜은 어떻게 골라요?</h3><p>핫딜알림 펨코는 포텐 표시가 있거나 추천 5개 또는 댓글 18개 이상, 뽐뿌는 추천 3개 또는 댓글 12개 이상인 상품을 모읍니다. 지름알림의 랭킹과 실시간 인기 목록에서도 고릅니다. 반응순은 추천을 중심으로 댓글과 최근 추천 증가량을 제한적으로 반영합니다. 추천과 댓글은 호평이나 최저가를 보장하지 않아요. 지름알림에서 가져온 항목은 해당 사이트 랭킹과 제보처를 표시합니다. 추천 수와 랭킹은 별개예요. 가격순은 금액이 명확한 원화 상품 우선입니다.</p>
- ${cloudMode?'<h3>데이터와 동기화</h3><p>GitHub가 1시간마다 새 글을 모으고 한국어로 번역합니다. ‘새 글 확인’을 누르면 시간과 상관없이 그때 바로 새로 모으고, 1분쯤 뒤 화면이 바뀝니다. PC가 꺼져 있어도 작동합니다. 모은 글과 읽음·보관 기록은 비공개 저장소에 보관합니다. 읽음, 보관함, 관심 저장소, 핫딜 키워드는 연결한 기기끼리 맞춰집니다.</p><p>인터넷이 끊겨도 마지막으로 받은 목록은 화면을 닫기 전까지 읽을 수 있습니다. 연결 열쇠는 이 브라우저에만 저장합니다.</p>':`<h3>데이터와 번역</h3><p>포텐함 바로가기나 포텐함.exe로 앱을 열면 창을 닫아도 3시간마다 확인합니다. 시계 옆 아이콘에서 일시정지하거나 종료할 수 있습니다. PC를 재시작할 때는 포텐함을 다시 열어 주세요. HTML 파일만 열었을 때는 실행 시점에 한 번 갱신합니다. 출처가 응답하지 않으면 이전 목록이 남습니다. 새 항목은 알려진 저장소·게시물 ID와 동일 제목을 기준으로 거릅니다. 제목만으로 다른 사이트의 동일 제품을 완전히 구별하기는 어려워요.</p>
+ ${cloudMode?'<h3>데이터와 동기화</h3><p>GitHub가 1시간마다 새 글을 모으고 한국어로 번역합니다. ‘새 글 확인’을 누르면 시간과 상관없이 그때 바로 새로 모으고, 1~2분 뒤 새 글이 몇 개인지 목록 위에 알려 줍니다. PC가 꺼져 있어도 작동합니다. 모은 글과 읽음·보관 기록은 비공개 저장소에 보관합니다. 읽음, 보관함, 관심 저장소, 핫딜 키워드는 연결한 기기끼리 맞춰집니다.</p><p>인터넷이 끊겨도 마지막으로 받은 목록은 화면을 닫기 전까지 읽을 수 있습니다. 연결 열쇠는 이 브라우저에만 저장합니다.</p>':`<h3>데이터와 번역</h3><p>포텐함 바로가기나 포텐함.exe로 앱을 열면 창을 닫아도 3시간마다 확인합니다. 시계 옆 아이콘에서 일시정지하거나 종료할 수 있습니다. PC를 재시작할 때는 포텐함을 다시 열어 주세요. HTML 파일만 열었을 때는 실행 시점에 한 번 갱신합니다. 출처가 응답하지 않으면 이전 목록이 남습니다. 새 항목은 알려진 저장소·게시물 ID와 동일 제목을 기준으로 거릅니다. 제목만으로 다른 사이트의 동일 제품을 완전히 구별하기는 어려워요.</p>
  <p>GitHub 새 글은 작성자가 입력한 소개문을, Reddit은 Redlisten에 있는 제목과 공개 발췌를 가져옵니다. GitHub에 소개가 없으면 연결된 Hacker News 제목이나 저장소 이름을 사용합니다. ‘한국어 정리’는 따로 작성한 글이고 새 글의 본문 전체를 AI가 요약하지는 않습니다. 글 위쪽의 출처를 누르면 어떤 자료를 사용했는지 확인할 수 있습니다.</p>
  <p>영어·중국어·일본어 번역은 지원되는 PC용 Chrome에서 작동합니다. 처음에는 상단의 번역 메뉴에서 사용할 언어의 ‘번역 준비’를 눌러 주세요. 필요한 언어팩 설치를 제외하고 번역은 기기 안에서 처리합니다. 앱은 공개 자료, 관심 저장소 이름과 갱신 시각을 이 PC에 보관합니다. 읽음, 보관, 키워드와 번역은 현재 브라우저에 남습니다. 바로가기와 HTML 단독 실행은 저장 공간이 다릅니다. 같은 방식으로 열어 주세요.</p><p>왼쪽 아래 ‘폰 연결’로 GitHub를 연결하면 1시간마다 모은 글을 함께 받고, 읽음·보관함·관심 저장소·키워드를 폰과 맞춥니다.</p>`}
  <p><kbd>/</kbd> 검색　 <kbd>J</kbd> 다음 글　 <kbd>K</kbd> 이전 글　 <kbd>S</kbd> 보관　 <kbd>Esc</kbd> 돌아가기</p>
@@ -1816,22 +1820,51 @@ async function pullFeed(){
  })();
  try{return await pulling}finally{pulling=null}
 }
+// 새로고침 안내 줄: 모으는 동안과 끝난 뒤의 결과를 목록 맨 위에 계속 보여 준다.
+let justNew=new Set(),beforeJust='all',noteTimer=0;
+folders.justin='방금 추가된 글';
+function refreshNote(kind,text=''){
+ const box=$('refreshNote');clearInterval(noteTimer);
+ box.hidden=!kind;box.className=kind||'';if(!kind){box.textContent='';return}
+ if(kind==='busy'){
+  const t=Date.now();
+  box.innerHTML=icon('refresh',16)+'<span>새 글을 모으는 중이에요. 1~2분 걸려요.</span><em aria-hidden="true"></em>';
+  const tick=()=>{box.querySelector('em').textContent=Math.round((Date.now()-t)/1000)+'초'};
+  tick();noteTimer=setInterval(tick,1000);return
+ }
+ box.innerHTML='<span>'+escape(text)+'</span>'+(kind==='added'?'<button id="noteShow" class="textbtn">추가된 글 보기</button>':'')+'<button id="noteClose" class="bare" aria-label="안내 닫기">'+icon('close',15)+'</button>';
+ if($('noteShow'))$('noteShow').onclick=()=>{
+  if(folder==='justin')setFolder(beforeJust);else{beforeJust=folder;setFolder('justin')}
+  $('noteShow').textContent=folder==='justin'?'원래 목록으로':'추가된 글 보기'
+ };
+ $('noteClose').onclick=()=>{if(folder==='justin')setFolder(beforeJust);refreshNote('')}
+}
+// 누르기 전에 없던 글만 센다. 핫딜은 맞춤 포텐에 나오지 않으므로 어디에 들어갔는지도 알려 준다.
+function refreshResult(before){
+ const added=items.filter(x=>!before.has(x.k)&&(belongs(x,'deals')||belongs(x,'explore')));
+ justNew=new Set(added.map(x=>x.k));
+ const deals=added.filter(x=>x.kind==='deal').length,inbox=added.filter(x=>belongs(x,'all')).length,rest=added.length-deals-inbox;
+ const parts=[inbox&&folders.all+' '+inbox,deals&&'핫딜 '+deals,rest&&folders.explore+' '+rest].filter(Boolean).join(', ');
+ const late=app.cloud?.fail?.length?' 일부 출처는 연결이 늦어요.':'';
+ const text=added.length?`새 글 ${added.length}개를 추가했어요. (${parts})${late}`:`새로 올라온 글이 없어요. ${stamp(Date.now()).slice(-5)}에 확인했어요.${late}`;
+ refreshNote(added.length?'added':'none',text);if(folder==='justin')refreshUI(true);return text
+}
 // 새로고침: GitHub에 지금 모으라고 요청하고, 새 목록이 올라올 때까지 기다렸다가 화면에 바로 반영한다.
 async function refreshNow(auto=false){
  if(!link){cloudPanel();return}
  if(collecting){if(!auto)notify('지금 모으는 중이에요. 끝나면 바로 보여 드릴게요.');return}
- collecting=true;clearTimeout(cloudTimer);
- const paint=()=>{if(cloudMode){updating=collecting;status(collecting?'GitHub에서 모으는 중… 약 1분':undefined)}showBackground()};
+ collecting=true;clearTimeout(cloudTimer);closeNav();
+ const before=new Set(items.map(x=>x.k));refreshNote('busy');
+ const paint=()=>{if(cloudMode){updating=collecting;status(collecting?'GitHub에서 모으는 중… 1~2분':undefined)}showBackground()};
  paint();
  try{
   await pullFeed();paint();
   const base=app.cloud?.stamp||0,asked=+readJSON(askKey)||0;
   // 방금 보낸 요청이 아직 끝나지 않았으면 다시 보내지 않고 그 결과를 기다린다.
-  if(!(asked&&Math.abs(Date.now()-asked)<150000)){
+  if(!(asked&&Math.abs(Date.now()-asked)<240000)){
    await gh('/dispatches',{method:'POST',body:{event_type:'collect'}});
    try{localStorage.setItem(askKey,String(Date.now()))}catch{}
   }
-  if(!auto)notify('GitHub에 새로 모아 달라고 요청했어요. 1분쯤 걸려요.');
   const until=Date.now()+refreshNow.limit;let done=false;
   while(!done){
    const last=Date.now()>until;
@@ -1841,15 +1874,15 @@ async function refreshNow(auto=false){
    if(last&&!done)throw new CloudError(0,'GitHub가 아직 시작하지 못했어요. 잠시 뒤 목록이 저절로 바뀌어요.')
   }
   try{localStorage.removeItem(askKey)}catch{}
-  await syncMarks();
-  if(!auto&&!cloudBad)notify('방금 모은 목록으로 바꿨어요.')
+  const text=refreshResult(before);if(!auto)notify(text);
+  await syncMarks()
  }catch(e){
   const text=e instanceof CloudError?e.message:'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
   if(e.status!==0){cloudBad=true;cloudNote=text}
-  if(!auto)notify(text)
+  refreshNote('bad',text);if(!auto)notify(text)
  }finally{collecting=false;paint();scheduleCheck()}
 }
-refreshNow.step=4000;refreshNow.limit=200000;
+refreshNow.step=4000;refreshNow.limit=280000;
 function scheduleCheck(){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(!document.hidden)cloudCheck()},5*60000)}
 // 예약 수집이 빠졌으면 앱을 연 기기가 대신 요청한다.
 function overdue(){return !!link&&!cloudBad&&app.cloud?.stamp&&Date.now()-app.cloud.stamp>65*60000&&Date.now()-(+readJSON(askKey)||0)>15*60000}
