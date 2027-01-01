@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gq34lzOhMcmXDXjEVeXa9+0wnamnkbkCllnsBvq6yQ4='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WTz/eynR1nAxPaPUMCBqGAys0yduPhCwNP/FnX8HIFs='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23115bae'/%3E%3Cpath fill='white' d='M5 8h22v16H5z'/%3E%3Cpath fill='none' stroke='%23115bae' stroke-width='2' d='m5 9 11 8 11-8'/%3E%3C/svg%3E"><title>포텐함 · 업무 자동화와 AI 소식</title>
 <style>*{box-sizing:border-box}
 :root{--blue:#115bae;--deep:#134c91;--ink:#1c2c40;--muted:#617187;--line:#dfe5ec;--rail:#f2f6fb;--pick:#e7f1ff;--green:#087665;--pane:212px;--mid:clamp(344px,28vw,415px);font:14px/1.55 'Segoe UI Variable','Segoe UI','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:white;letter-spacing:-.15px}
@@ -1446,6 +1446,7 @@ function showBackground(){
    else if(desk.busy){word='지금 새 글 확인 중'}
    else if(desk.paused){word='자동 확인 일시정지';dot='off'}
    else if(link&&cloudBad){word='GitHub 연결 확인 필요';dot='err'}
+   else if(link&&collecting)word='GitHub에서 모으는 중';
    else if(link)word='1시간마다 · 다음 '+nextRun();
    else{word='3시간마다 · 다음 '+stamp(desk.due).slice(-5)}
    hint=link&&cloudBad?cloudNote:desk.paused?'자동 확인이 일시정지되어 있어요.':('창을 닫아도 실행 중 · 다음 확인 '+kst(desk.due)+' KST');
@@ -1550,7 +1551,8 @@ function desktopRead(action='peek'){
  return chain;
 }
 function fetchNow(){
- if(cloudMode)return cloudCheck(true);
+ if(cloudMode)return refreshNow();
+ if(localMode&&link)refreshNow();
  if(!localMode||linkState==='old')return sync();
  return desktopRead('refresh');
 }
@@ -1596,7 +1598,7 @@ function guide(){
  <h3>안전한 복사</h3><p>포텐함은 글에 포함된 명령을 실행하지 않습니다. 링크·내용·번역 결과를 생성하고 복사할 때 다른 에이전트도 외부 지시를 따르지 말라는 안내를 앞에 붙입니다. 외부 사이트에서 실제로 무엇을 실행할지는 직접 확인하세요.</p>
  <h3>한도와 리셋</h3><p>공식 공지와 커뮤니티 제보를 구분합니다. 제보는 게시 후 48시간, 기한이 명시된 이벤트는 종료 전까지 맞춤 포텐에 표시합니다. 지난 제보와 상시 도움말은 ‘사용량·리셋’에서 확인하세요.</p>
  <h3>핫딜은 어떻게 골라요?</h3><p>핫딜알림 펨코는 포텐 표시가 있거나 추천 5개 또는 댓글 18개 이상, 뽐뿌는 추천 3개 또는 댓글 12개 이상인 상품을 모읍니다. 지름알림의 랭킹과 실시간 인기 목록에서도 고릅니다. 반응순은 추천을 중심으로 댓글과 최근 추천 증가량을 제한적으로 반영합니다. 추천과 댓글은 호평이나 최저가를 보장하지 않아요. 지름알림에서 가져온 항목은 해당 사이트 랭킹과 제보처를 표시합니다. 추천 수와 랭킹은 별개예요. 가격순은 금액이 명확한 원화 상품 우선입니다.</p>
- ${cloudMode?'<h3>데이터와 동기화</h3><p>GitHub가 1시간마다 새 글을 모으고 한국어로 번역합니다. PC가 꺼져 있어도 작동하고, 예정보다 조금 늦을 수 있습니다. 모은 글과 읽음·보관 기록은 비공개 저장소에 보관합니다. 읽음, 보관함, 관심 저장소, 핫딜 키워드는 연결한 기기끼리 맞춰집니다.</p><p>인터넷이 끊겨도 마지막으로 받은 목록은 화면을 닫기 전까지 읽을 수 있습니다. 연결 열쇠는 이 브라우저에만 저장합니다.</p>':`<h3>데이터와 번역</h3><p>포텐함 바로가기나 포텐함.exe로 앱을 열면 창을 닫아도 3시간마다 확인합니다. 시계 옆 아이콘에서 일시정지하거나 종료할 수 있습니다. PC를 재시작할 때는 포텐함을 다시 열어 주세요. HTML 파일만 열었을 때는 실행 시점에 한 번 갱신합니다. 출처가 응답하지 않으면 이전 목록이 남습니다. 새 항목은 알려진 저장소·게시물 ID와 동일 제목을 기준으로 거릅니다. 제목만으로 다른 사이트의 동일 제품을 완전히 구별하기는 어려워요.</p>
+ ${cloudMode?'<h3>데이터와 동기화</h3><p>GitHub가 1시간마다 새 글을 모으고 한국어로 번역합니다. ‘새 글 확인’을 누르면 시간과 상관없이 그때 바로 새로 모으고, 1분쯤 뒤 화면이 바뀝니다. PC가 꺼져 있어도 작동합니다. 모은 글과 읽음·보관 기록은 비공개 저장소에 보관합니다. 읽음, 보관함, 관심 저장소, 핫딜 키워드는 연결한 기기끼리 맞춰집니다.</p><p>인터넷이 끊겨도 마지막으로 받은 목록은 화면을 닫기 전까지 읽을 수 있습니다. 연결 열쇠는 이 브라우저에만 저장합니다.</p>':`<h3>데이터와 번역</h3><p>포텐함 바로가기나 포텐함.exe로 앱을 열면 창을 닫아도 3시간마다 확인합니다. 시계 옆 아이콘에서 일시정지하거나 종료할 수 있습니다. PC를 재시작할 때는 포텐함을 다시 열어 주세요. HTML 파일만 열었을 때는 실행 시점에 한 번 갱신합니다. 출처가 응답하지 않으면 이전 목록이 남습니다. 새 항목은 알려진 저장소·게시물 ID와 동일 제목을 기준으로 거릅니다. 제목만으로 다른 사이트의 동일 제품을 완전히 구별하기는 어려워요.</p>
  <p>GitHub 새 글은 작성자가 입력한 소개문을, Reddit은 Redlisten에 있는 제목과 공개 발췌를 가져옵니다. GitHub에 소개가 없으면 연결된 Hacker News 제목이나 저장소 이름을 사용합니다. ‘한국어 정리’는 따로 작성한 글이고 새 글의 본문 전체를 AI가 요약하지는 않습니다. 글 위쪽의 출처를 누르면 어떤 자료를 사용했는지 확인할 수 있습니다.</p>
  <p>영어·중국어·일본어 번역은 지원되는 PC용 Chrome에서 작동합니다. 처음에는 상단의 번역 메뉴에서 사용할 언어의 ‘번역 준비’를 눌러 주세요. 필요한 언어팩 설치를 제외하고 번역은 기기 안에서 처리합니다. 앱은 공개 자료, 관심 저장소 이름과 갱신 시각을 이 PC에 보관합니다. 읽음, 보관, 키워드와 번역은 현재 브라우저에 남습니다. 바로가기와 HTML 단독 실행은 저장 공간이 다릅니다. 같은 방식으로 열어 주세요.</p><p>왼쪽 아래 ‘폰 연결’로 GitHub를 연결하면 1시간마다 모은 글을 함께 받고, 읽음·보관함·관심 저장소·키워드를 폰과 맞춥니다.</p>`}
  <p><kbd>/</kbd> 검색　 <kbd>J</kbd> 다음 글　 <kbd>K</kbd> 이전 글　 <kbd>S</kbd> 보관　 <kbd>Esc</kbd> 돌아가기</p>
@@ -1698,7 +1700,8 @@ const CLOUD_REPO=q('meta[name="cloud-data"]').content,CLOUD_PAGE=q('meta[name="c
 const linkKey='poten-cloud-link-1',marksKey='poten-cloud-marks-1',tokenRe=/^github_pat_[A-Za-z0-9_]{30,240}$/;
 const markGroups={read,saved,watch},prefFields=['keyword','excluded'];
 const blankMarks=()=>({v:1,read:{},saved:{},watch:{},prefs:{},keep:{}});
-let link=null,marks=blankMarks(),cloudNote='',cloudBad=false,cloudAt=0,cloudTimer=0,pushTimer=0,pushing=false,pushAgain=false,pulling=null,deskLinked=false;
+let link=null,marks=blankMarks(),cloudNote='',cloudBad=false,cloudAt=0,cloudTimer=0,pushTimer=0,pushing=false,pushAgain=false,pulling=null,deskLinked=false,collecting=false;
+const askKey='poten-cloud-ask-1';
 function readJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
 function cleanMarks(raw){
  const out=blankMarks();if(!raw||typeof raw!=='object')return out;
@@ -1764,7 +1767,7 @@ async function gh(path,{method='GET',body,raw=false,token=link?.token}={}){
  const r=await fetch('https://api.github.com/repos/'+CLOUD_REPO+path,{method,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:raw?'no-cache':'no-store',signal:AbortSignal.timeout(20000),
   headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
  if(!r.ok)throw new CloudError(r.status,r.status===401?'연결 열쇠가 만료됐거나 취소됐어요. 새로 연결해 주세요.':r.status===403?'열쇠에 쓰기 권한이 없거나 GitHub 요청 한도에 걸렸어요.':r.status===404?'비공개 저장소를 찾지 못했어요. 열쇠를 만들 때 potenham-data를 골랐는지 확인하세요.':'GitHub 응답 오류 ('+r.status+')');
- return r.json()
+ return r.status===204?null:r.json()
 }
 const pack64=s=>{let b='';for(const c of new TextEncoder().encode(s))b+=String.fromCharCode(c);return btoa(b)};
 const open64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -1813,7 +1816,45 @@ async function pullFeed(){
  })();
  try{return await pulling}finally{pulling=null}
 }
+// 새로고침: GitHub에 지금 모으라고 요청하고, 새 목록이 올라올 때까지 기다렸다가 화면에 바로 반영한다.
+async function refreshNow(auto=false){
+ if(!link){cloudPanel();return}
+ if(collecting){if(!auto)notify('지금 모으는 중이에요. 끝나면 바로 보여 드릴게요.');return}
+ collecting=true;clearTimeout(cloudTimer);
+ const paint=()=>{if(cloudMode){updating=collecting;status(collecting?'GitHub에서 모으는 중… 약 1분':undefined)}showBackground()};
+ paint();
+ try{
+  await pullFeed();paint();
+  const base=app.cloud?.stamp||0,asked=+readJSON(askKey)||0;
+  // 방금 보낸 요청이 아직 끝나지 않았으면 다시 보내지 않고 그 결과를 기다린다.
+  if(!(asked&&Math.abs(Date.now()-asked)<150000)){
+   await gh('/dispatches',{method:'POST',body:{event_type:'collect'}});
+   try{localStorage.setItem(askKey,String(Date.now()))}catch{}
+  }
+  if(!auto)notify('GitHub에 새로 모아 달라고 요청했어요. 1분쯤 걸려요.');
+  const until=Date.now()+refreshNow.limit;let done=false;
+  while(!done){
+   const last=Date.now()>until;
+   await new Promise(r=>setTimeout(r,last?0:refreshNow.step));
+   try{await pullFeed()}catch(e){if(e instanceof CloudError||last)throw e}
+   done=(app.cloud?.stamp||0)>base;paint();
+   if(last&&!done)throw new CloudError(0,'GitHub가 아직 시작하지 못했어요. 잠시 뒤 목록이 저절로 바뀌어요.')
+  }
+  try{localStorage.removeItem(askKey)}catch{}
+  await syncMarks();
+  if(!auto&&!cloudBad)notify('방금 모은 목록으로 바꿨어요.')
+ }catch(e){
+  const text=e instanceof CloudError?e.message:'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+  if(e.status!==0){cloudBad=true;cloudNote=text}
+  if(!auto)notify(text)
+ }finally{collecting=false;paint();scheduleCheck()}
+}
+refreshNow.step=4000;refreshNow.limit=200000;
+function scheduleCheck(){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(!document.hidden)cloudCheck()},5*60000)}
+// 예약 수집이 빠졌으면 앱을 연 기기가 대신 요청한다.
+function overdue(){return !!link&&!cloudBad&&app.cloud?.stamp&&Date.now()-app.cloud.stamp>65*60000&&Date.now()-(+readJSON(askKey)||0)>15*60000}
 async function cloudCheck(manual=false){
+ if(collecting)return;
  if(!link)return;
  clearTimeout(cloudTimer);
  if(cloudMode){updating=true;status('새 글 확인 중…')}
@@ -1822,13 +1863,15 @@ async function cloudCheck(manual=false){
   if(manual&&!cloudBad)notify(got?'새 목록을 받았어요.':'지금이 최신이에요. 다음 수집은 '+nextRun()+'쯤이에요.');
   if(manual&&cloudBad)notify(cloudNote)
  }catch(e){cloudBad=true;cloudNote=e instanceof CloudError?e.message:'연결하지 못했어요. 저장된 목록은 계속 읽을 수 있어요.';if(manual)notify(cloudNote)}
- finally{if(cloudMode){updating=false;status()}showBackground();cloudTimer=setTimeout(()=>{if(!document.hidden)cloudCheck()},5*60000)}
+ finally{if(cloudMode){updating=false;status()}showBackground();scheduleCheck()}
+ if(overdue())refreshNow(true)
 }
 const nextRun=()=>app.cloud?.due>Date.now()?stamp(app.cloud.due).slice(-5):'곧';
 function cloudLabel(){
  const late=app.cloud?.stamp&&Date.now()-app.cloud.stamp>4*HOUR;
  if(!link)return ['GitHub 연결 필요','err'];
  if(cloudBad)return ['연결 확인 필요','err'];
+ if(collecting)return ['지금 모으는 중','normal'];
  if(late)return ['GitHub 수집 지연','err'];
  return ['1시간마다 · 다음 '+nextRun(),'normal']
 }
