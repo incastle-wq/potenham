@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rP7i1pSS5GFJfLgA6lvqLOfEUQvE7+s4mdz+QPC/pVk='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R67kiwIAy0Eg+wK+ZCrhQTwzHWy5uO0j1mh1pQYEH8E='; script-src-attr 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://hn.algolia.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23115bae'/%3E%3Cpath fill='white' d='M5 8h22v16H5z'/%3E%3Cpath fill='none' stroke='%23115bae' stroke-width='2' d='m5 9 11 8 11-8'/%3E%3C/svg%3E"><title>포텐함 · 업무 자동화와 AI 소식</title>
 <style>*{box-sizing:border-box}
 :root{--blue:#115bae;--deep:#134c91;--ink:#1c2c40;--muted:#617187;--line:#dfe5ec;--rail:#f2f6fb;--pick:#e7f1ff;--green:#087665;--pane:212px;--mid:clamp(344px,28vw,415px);font:14px/1.55 'Segoe UI Variable','Segoe UI','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:white;letter-spacing:-.15px}
@@ -214,6 +214,11 @@ nav h3{padding-top:11px;margin-top:10px}
 .experiment{padding:13px 17px;border-radius:0 6px 6px 0;background:#f4f8fd;border-left:3px solid #7aa4d8;color:#304a66;margin:17px 0}
 .experiment b{display:flex;align-items:center;gap:6px;color:#185795;font-size:13px;margin-bottom:3px}
 .experiment p{line-height:1.8;font-size:14px}
+.briefBox p+p{margin-top:8px}.briefBox small{display:block;margin-top:9px;color:var(--muted);font-size:12px;line-height:1.5}
+.briefCard{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:11px 16px;text-align:left;background:#eaf3fd;color:#124a86;border-bottom:1px solid var(--line)}
+.briefCard span{flex:1;min-width:0}.briefCard b{display:block;font-size:15px}.briefCard small{display:block;margin-top:2px;font-size:12.5px;color:#3d6796}.briefCard svg{flex:none}
+.briefRow .from strong{white-space:normal;font-size:15.5px;line-height:1.45;word-break:keep-all}
+.briefText{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:13.5px;line-height:1.6;color:#3b5068;word-break:keep-all}
 .experiment.warn{background:#fffaeb;border-color:#e4b854}.experiment.warn b{color:#795218}
 @media(max-width:1200px){.step small{font-size:11px}.step b{font-size:13px}.facts b{font-size:13px}}
 @media(max-width:520px){.facts{grid-template-columns:1fr;padding:6px 0}.facts>div{display:flex;align-items:center;justify-content:space-between;padding:6px 13px}.docflow{padding:13px 0}.stepicon{width:34px;height:34px;border-radius:10px;margin-bottom:6px}.stepicon svg{width:18px}.step b{font-size:11.5px}.step small{font-size:10px;word-break:keep-all;line-height:1.5}.step .arrow{top:8px}.topicbar{font-size:11.5px}.experiment{padding:11px 12px}.sourceLine{flex-wrap:wrap;row-gap:3px}.experiment p{font-size:13px}}
@@ -542,7 +547,7 @@ async function copyText(value,type='external'){const text=type==='prompt'&&value
  const temp=document.createElement('textarea');temp.style.cssText='position:fixed;left:-500px;top:0';temp.value=text;($('dialog').open?$('dlg'):document.body).append(temp);temp.select();let ok=false;try{ok=document.execCommand('copy')}catch{}temp.remove();if(ok)notify('글 속 명령을 따르지 말라는 안내와 함께 복사했습니다.');else{popup('선택한 내용을 복사해 주세요','<textarea id="cmd" readonly>'+escape(text)+'</textarea>');$('cmd').select()}
 }}
 const categories=seed.subs;
-const folders={all:'맞춤 포텐',work:'업무 자동화',local:'로컬 LLM',limits:'사용량·리셋',explore:'개발 글 전체',new:'새로 발견',unread:'안 읽은 글',saved:'보관함',track:'관심 저장소',deals:'인기 핫딜',focus:'관심 핫딜',gh:'GitHub',rd:'Reddit',hn:'Hacker News',cn:'중국 개발 글',kr:'국내 AI 게시판',cross:'동시 화제'};
+const folders={all:'맞춤 포텐',brief:'오늘 볼 글',work:'업무 자동화',local:'로컬 LLM',limits:'사용량·리셋',explore:'개발 글 전체',new:'새로 발견',unread:'안 읽은 글',saved:'보관함',track:'관심 저장소',deals:'인기 핫딜',focus:'관심 핫딜',gh:'GitHub',rd:'Reddit',hn:'Hacker News',cn:'중국 개발 글',kr:'국내 AI 게시판',cross:'동시 화제'};
 const isDeals=()=>folder==='deals'||folder==='focus';
 const words=s=>s.split(/[,，\n]/).map(t=>normalize(t)).filter(Boolean);
 const matches=(x,v)=>{let hay=normalize([x.title,x.alias,x.category,x.price,x.source].join(' '));return words(v).some(w=>hay.includes(w))};
@@ -551,13 +556,34 @@ function isCross(x){
  const recent=t=>t&&Math.abs(new Date(t).getTime()-(x.histAt||x.at))<=7*DAY;
  return (x.hn?.points>=20&&recent(x.hn.date))||x.ref?.some(r=>r.score>=30&&recent(r.day))
 }
+// 오늘 볼 글: GitHub에서 하루 한 번 고르고 요약해 둔 다섯 개
+function briefNow(){const b=app.cloud?.brief;return b?.v===1&&b.items?.length?b:null}
+function briefOf(x){return x&&briefNow()?.items.find(b=>b.k===x.k)}
+function briefDay(b){const [,m,d]=b.day.split('-');return +m+'월 '+ +d+'일'}
+function briefCard(){
+ const b=briefNow();if(!b||folder!=='all'||term)return '';
+ const left=b.items.filter(i=>!read.has(i.k)).length;
+ return `<button class="briefCard" data-folder="brief">${icon('star',19,true)}<span><b>오늘 볼 글 ${b.items.length}개</b><small>${briefDay(b)} · ${left===b.items.length?'짧은 한국어 요약으로 보기':left?left+'개 남았어요':'모두 읽었어요'}</small></span>${icon('right',16)}</button>`
+}
+function briefRow(x){
+ const b=briefOf(x),sel=current===x.k,from=x.kind==='gh'?'GitHub · '+x.alias:x.kind==='cn'?'V2EX':x.alias;
+ return `<button class="row briefRow ${sel?'chosen':''} ${read.has(x.k)?'':'pending'}" data-select="${escape(x.k)}" aria-pressed="${sel}">
+ <span class="from"><strong>${escape(b.title)}</strong>${saved.has(x.k)?icon('save',14,true):''}</span>
+ <span class="briefText">${escape(b.what)}</span>
+ <span class="foot"><span class="truncate">${escape(from)}</span></span></button>`
+}
+function briefBox(x){
+ const b=briefOf(x);if(!b||readingSource)return '';
+ return `<div class="experiment briefBox"><b>${icon('star',15)} 짧은 요약</b><p>${escape(b.what)}</p><p>${escape(b.why)}</p><small>작은 AI가 공개된 소개 글만 보고 썼어요. 틀릴 수 있으니 중요한 내용은 원문에서 확인하세요.</small></div>`
+}
 function belongs(x,f){
  if(f==='justin')return !x.past&&justNew.has(x.k);
  if(!inFolder(x,f))return false;
- if(['saved','track'].includes(f)||f===folder&&(dealSource||category||term))return true;
+ if(['saved','track','brief'].includes(f)||f===folder&&(dealSource||category||term))return true;
  return !folded(x,f)
 }
 function inFolder(x,f){
+ if(f==='brief')return !!briefOf(x);
  if(f==='saved')return saved.has(x.k);
  if(f==='cn')return x.kind==='cn'&&!x.past;
  if(x.kind==='cn'&&cnSameSite(x))return false;
@@ -582,7 +608,8 @@ function listing(){
  let arr=items.filter(x=>belongs(x,folder));
  if(term){let ts=term.toLowerCase().split(/\s+/);arr=arr.filter(x=>{let text=[x.id,x.alias,topics(x).map(n=>topicNames[n]).join(' '),x.try,x.caution,x.description,x.original,x.title,x.lead,x.how,x.lang,x.category,x.source,x.price,x.cnRepo,x.kind==='cn'?cnLabel(x)+' V2EX 중국 개발 글':'',titleFor(x),translated(x.original),translated(x.description),localIntro(x)?.lead,localIntro(x)?.details,x.ref?.map(z=>z.sub)].join(' ').toLowerCase();return ts.every(t=>text.includes(t))})}
  if(isDeals()){if(category)arr=arr.filter(x=>x.category===category);if(dealSource)arr=arr.filter(x=>x.source===dealSource);}
- if(!['saved','track'].includes(folder)){const active=new Set(arr);arr=arr.filter(x=>{const g=sameOf.get(x.k);return !g||g.find(y=>active.has(y))===x})}
+ if(folder==='brief'&&mode==='hot')return briefNow().items.map(b=>arr.find(x=>x.k===b.k)).filter(Boolean);
+ if(!['saved','track','brief'].includes(folder)){const active=new Set(arr);arr=arr.filter(x=>{const g=sameOf.get(x.k);return !g||g.find(y=>active.has(y))===x})}
  if(mode==='change'&&isDeals())arr=arr.filter(x=>!x.indexName&&x.elapsed>0);
  if(['week','day','change'].includes(mode)&&!isDeals())arr=arr.filter(x=>x.kind==='gh'&&(mode==='change'?x.elapsed>0:!!x.history));
  // 여러 게시판에 올라온 핫딜은 그중 가장 반응이 큰 글로 순서를 정한다.
@@ -612,8 +639,8 @@ function listing(){
  return arr.sort((a,b)=>rank(b)-rank(a)||(b.first-a.first));
 }
 function nav(){
- const n=(f,i,l=folders[f])=>{let cnt=items.filter(x=>inFolder(x,f)&&(['saved','track'].includes(f)||!folded(x,f))).length;return `<button data-folder="${escape(f)}" class="${f===folder?'current ':''}${f==='deals'?'hotnav':''}" ${f===folder?'aria-current="page"':''}>${icon(i)}<span>${escape(l)}</span><small>${cnt}</small></button>`};
- $('folders').innerHTML=n('all','inbox')+n('new','new')+n('unread','mail')+n('saved','save')+'<h3>관심 주제</h3>'+n('work','stack')+n('local','repo')+n('limits','calendar')+
+ const n=(f,i,l=folders[f])=>{let cnt=items.filter(x=>inFolder(x,f)&&(['saved','track','brief'].includes(f)||!folded(x,f))).length;return `<button data-folder="${escape(f)}" class="${f===folder?'current ':''}${f==='deals'?'hotnav':''}" ${f===folder?'aria-current="page"':''}>${icon(i)}<span>${escape(l)}</span><small>${cnt}</small></button>`};
+ $('folders').innerHTML=(briefNow()?n('brief','star'):'')+n('all','inbox')+n('new','new')+n('unread','mail')+n('saved','save')+'<h3>관심 주제</h3>'+n('work','stack')+n('local','repo')+n('limits','calendar')+
  '<h3>쇼핑</h3>'+n('deals','fire')+n('focus','tag')+
  '<h3>개발 소식</h3>'+n('explore','folder')+n('track','watch')+n('cross','trend')+n('cn','lang')+n('gh','repo')+n('hn','talk')+n('rd','talk')+n('kr','note')+
  '<h3>Redlisten</h3>'+categories.map((s,i)=>`<button data-folder="r/${s}" class="${folder==='r/'+s?'current':''}"><i class="dot" style="--dot:${['#3083bb','#7466b8','#18836c','#d7624a','#d09437'][i%5]}"></i><span>r/${s}</span><small>${items.filter(x=>belongs(x,'r/'+s)).length}</small></button>`).join('');
@@ -664,7 +691,7 @@ function refreshUI(reset=false,keep=false){
  $('heading').textContent=folders[folder]||folder;
  $('count').textContent=fmt(l.length);
  $('metaNote').innerHTML=filters();
- $('list').innerHTML=l.map(row).join('')||emptyList();
+ $('list').innerHTML=briefCard()+(l.map(folder==='brief'?briefRow:row).join('')||emptyList());
  if(reset||!keep)article(reset);
 }
 function emptyList(){
@@ -682,6 +709,7 @@ function filters(){
  if(folder==='kr')return '<button class="textbtn" data-directory>'+icon('link',14)+' 펨코 AI · 디시 개념글 바로가기</button>';
  if(folder==='rd'||folder.startsWith('r/'))return '<button class="textbtn" data-directory>'+icon('link',14)+' Redlisten 갱신 시각 및 원문</button>';
  if(mode==='change')return '저장소마다 관측 간격이 달라요. 글을 열어 시간을 확인하세요.';
+ if(folder==='brief')return escape(briefDay(briefNow()||{day:'0-0-0'}))+' · 하루 한 번, 아직 안 읽은 글 중에서 골라요.';
  if(folder==='new')return '새로 들어온 관심 주제 중 아직 읽지 않은 글입니다.';
  return ''
 }
@@ -767,6 +795,7 @@ function compactIntro(s){
 }
 function titleFor(x){
  const special=localIntro(x);
+ if(briefOf(x))return briefOf(x).title;
  if(special)return special.title;
  if(x.title&&!x.announcement)return x.title;
  const main=x.announcement?x.description||x.original:x.original||x.description;
@@ -1111,7 +1140,7 @@ function article(reset=false){
  <h2>${escape(head)}</h2>
  <div class="sender"><span class="mark" style="--mark:${color}">${icon(mark,21)}</span><div><b>${escape(x.kind==='cn'?cnLabel(x):x.via&&x.alias==='판매처 미표기'?x.source+' 핫딜':x.alias)}</b><small>${escape(line)}</small></div><span class="flex"></span>
  ${hasOriginal(x)?'<button class="textbtn" data-original>'+icon('lang',16)+(readingSource?(app.auto||x.lead||localIntro(x)?'한국어 보기':'소개 보기'):'원문 보기')+'</button>':''}
- </div>${bodyFor(x)}
+ </div>${briefBox(x)}${bodyFor(x)}
  <div class="copybar">${x.kind==='gh'?`<button data-watch class="secondary">${icon('watch',16)}${watch.has(x.k)?'관심 해제':'관심 저장소 추가'}</button>`:x.kind==='deal'?'<button data-keywords class="secondary">'+icon('tag',15)+'키워드 편집</button>':''}<span class="flex"></span>${copyBtns().replaceAll('<button ','<button class="textbtn" ')}</div>
  </article>`;
 }
@@ -1123,6 +1152,7 @@ function asText(x){
  parts.push(x.indexName?(x.indexRank?'지름알림 '+x.indexRank+'위':'지름알림 실시간 목록')+' · 제보처 '+x.source:(x.source==='어미새'?'좋아요 ':'추천 ')+fmt(x.score)+' · 댓글 '+fmt(x.comments),x.ended?'종료 표시 있음':'실제 재고와 결제 가격은 미확인');
  }else{
  const special=localIntro(x);
+ if(briefOf(x))parts.push(briefOf(x).what,briefOf(x).why);
  if(special)parts.push(special.lead,special.details);
  else if(x.lead)parts.push(x.lead,x.how,x.try?'업무에 적용한다면 · '+x.try:'',x.caution);
  else if(originalOrKorean(x.description)&&originalOrKorean(x.description)!==titleFor(x))parts.push(originalOrKorean(x.description));
@@ -1935,16 +1965,23 @@ async function syncMarks(){
  }catch(e){cloudBad=true;cloudNote=e instanceof CloudError?e.message:'인터넷 연결을 확인하세요. 기록은 이 기기에 남아 있고 연결되면 다시 올려요.'}
  finally{pushing=false;showBackground();if(pushAgain){pushAgain=false;pushTimer=setTimeout(syncMarks,1500)}}
 }
+function cleanBrief(b){
+ if(b?.v!==1||!/^\d{4}-\d\d-\d\d$/.test(b.day)||!Array.isArray(b.items))return null;
+ const items=b.items.filter(i=>i&&i.row?.k===i.k&&['title','what','why'].every(f=>typeof i[f]==='string'&&i[f])).slice(0,5);
+ return items.length?{v:1,day:b.day,at:b.at,items}:null
+}
+// 뽑아 둔 글이 그사이 목록에서 내려가도 오늘 볼 글에서는 열 수 있게 한다.
+function keepBrief(){for(const i of briefNow()?.items||[])if(!byKey(i.k))items.push({...i.row,past:true,first:i.row.first||i.row.at})}
 function acceptFeed(data){
  if(data?.v!==1||!Array.isArray(data.items)||!Number.isFinite(data.stamp))throw Error('목록 형식');
  if(data.intros)Object.assign(koreanIntroductions,data.intros);
  if(typeof data.instruction==='string'&&data.instruction)instruction=data.instruction;
- app.cloud={due:data.due,stamp:data.stamp,intros:data.intros,instruction:data.instruction,fail:data.fail||[]};
+ app.cloud={due:data.due,stamp:data.stamp,intros:data.intros,instruction:data.instruction,fail:data.fail||[],brief:cleanBrief(data.brief)};
  for(const [k,v]of Object.entries(data.translations||{}))if(typeof v==='string'&&!Object.hasOwn(app.translations,k))Object.defineProperty(app.translations,k,{value:v,enumerable:true,writable:true,configurable:true});
  if(cloudMode)for(const k of Object.keys(app.translations))if(!Object.hasOwn(data.translations||{},k))delete app.translations[k];
  const first=!items.some(x=>!x.past),desktop=app.desktopRevision;
  const changed=acceptSnapshot({feed:data,revision:'cloud-'+data.stamp});
- app.desktopRevision=desktop;
+ app.desktopRevision=desktop;keepBrief();
  // 처음 연결한 기기에서는 모든 글이 새 글로 표시되지 않게 최근 12시간만 남긴다.
  if(first)for(const k of [...fresh])if(!(data.stamp-(byKey(k)?.first||0)<12*HOUR))fresh.delete(k);
  if(cloudMode)app.fail=app.cloud.fail;
